@@ -49,6 +49,8 @@ export interface CreateOrderInput {
   deliveryAddress?: string;
   pickupPoint?: string;
   paymentMethod?: PaymentMethod | string;
+  payerName?: string;
+  payerPhone?: string;
 }
 
 export interface RegisterDeliveryInput {
@@ -235,7 +237,6 @@ function formatPaymentMethodLabel(method: string | undefined): string {
   const clean = String(method ?? "").trim().toLowerCase();
   if (clean === "yape") return "Yape / Plin";
   if (clean === "efectivo") return "Pago en Campus";
-  if (clean === "tarjeta") return "Tarjeta de Débito / Crédito";
   return String(method || "Yape / Plin").trim();
 }
 
@@ -344,6 +345,9 @@ function normalizeOrderRecord(raw: Record<string, unknown>): OrderReceipt {
     pickupPoint: String(raw.pickupPoint ?? raw.pickup_point ?? DEFAULT_PICKUP_POINT),
     date: String(raw.date ?? raw.fecha ?? formatPeruTimestamp()),
     status: String(raw.status ?? raw.estado ?? "Confirmado"),
+    payerName: raw.payerName ? String(raw.payerName) : undefined,
+    payerPhone: raw.payerPhone ? String(raw.payerPhone) : undefined,
+    trackingMapUrl: raw.trackingMapUrl ? String(raw.trackingMapUrl) : undefined,
   };
 }
 
@@ -416,6 +420,11 @@ function getDefaultWebConfig(): WebConfig {
     heroAnnouncement: "",
     shippingCostSoles: SHIPPING_COST_SOLES,
     yapeNumber: "984 505 202",
+    paperRecycledKg: null,
+    whatsappPhone: "51972213867",
+    socialTikTok: "https://www.tiktok.com/@papelconproposito.uc",
+    socialInstagram: "https://www.instagram.com/papelconproposito.uc/",
+    socialFacebook: "https://www.facebook.com/papelconproposito.uc",
     stations: CAMPUS_STATIONS.map((s) => ({ ...s, coords: { ...s.coords } })),
   };
 }
@@ -465,11 +474,22 @@ function normalizeWebConfig(raw: unknown): WebConfig {
     });
   }
 
+  const rawRecycled = rec.paperRecycledKg ?? rec.paper_recycled_kg;
+  const recycledNum =
+    rawRecycled !== undefined && rawRecycled !== null && String(rawRecycled).trim() !== ""
+      ? Number(rawRecycled)
+      : NaN;
+
   return {
     heroKicker: String(rec.heroKicker ?? rec.hero_kicker ?? defaults.heroKicker).trim() || defaults.heroKicker,
     heroAnnouncement: String(rec.heroAnnouncement ?? rec.hero_announcement ?? "").trim(),
     shippingCostSoles,
     yapeNumber: String(rec.yapeNumber ?? rec.yape_number ?? defaults.yapeNumber).trim() || defaults.yapeNumber,
+    paperRecycledKg: Number.isFinite(recycledNum) && recycledNum >= 0 ? Number(recycledNum.toFixed(1)) : null,
+    whatsappPhone: String(rec.whatsappPhone ?? rec.whatsapp_phone ?? defaults.whatsappPhone).trim() || defaults.whatsappPhone,
+    socialTikTok: String(rec.socialTikTok ?? rec.social_tiktok ?? defaults.socialTikTok).trim() || defaults.socialTikTok,
+    socialInstagram: String(rec.socialInstagram ?? rec.social_instagram ?? defaults.socialInstagram).trim() || defaults.socialInstagram,
+    socialFacebook: String(rec.socialFacebook ?? rec.social_facebook ?? defaults.socialFacebook).trim() || defaults.socialFacebook,
     stations,
   };
 }
@@ -695,7 +715,12 @@ function validateAndPrepareOrderDraft(
       ? Number(rawShipping.toFixed(2))
       : SHIPPING_COST_SOLES
     : 0;
-  const methodLabel = formatPaymentMethodLabel(input.paymentMethod);
+  const rawPayment = String(input.paymentMethod ?? "yape").trim().toLowerCase();
+  if (rawPayment !== "yape" && rawPayment !== "efectivo") {
+    return { ok: false, error: "Método de pago no válido. Selecciona Yape / Plin o Pago en Campus." };
+  }
+
+  const methodLabel = formatPaymentMethodLabel(rawPayment);
   const productosResumen = normalizedItems.map((it) => `${it.qty}x ${it.name}`).join(", ");
 
   return {
@@ -1084,6 +1109,9 @@ export async function getGlobalStats(correo?: string): Promise<{
 
     const catalogo = hasRemoteCatalog ? parsedCatalog : CATALOG_PRODUCTS;
     const configWeb = normalizeWebConfig(res.configWeb);
+    if (typeof configWeb.paperRecycledKg === "number") {
+      metricasGlobales.totalKg = configWeb.paperRecycledKg;
+    }
 
     return {
       ok: res.ok !== false,
@@ -1607,10 +1635,30 @@ export async function createOrder(input: CreateOrderInput): Promise<{
 
   const { draft } = prepared;
   const nowFormatted = formatPeruTimestamp();
-  const status =
-    draft.deliveryMode === "Envío a Domicilio"
+  const isYapePayment = String(input.paymentMethod ?? "yape").trim().toLowerCase() === "yape";
+  const payerName = String(input.payerName ?? "").trim();
+  const payerPhone = String(input.payerPhone ?? "").trim();
+
+  if (isYapePayment && (!payerName || payerPhone.length < 7)) {
+    return {
+      ok: false,
+      error: "Para pagos con Yape ingresa tu nombre completo y tu número de teléfono.",
+      backendMode,
+    };
+  }
+
+  const status = isYapePayment
+    ? "Pendiente de Verificación de Pago"
+    : draft.deliveryMode === "Envío a Domicilio"
       ? "Pendiente de Despacho"
       : "Listo para recojo en Campus";
+
+  const defaultTrackingMapUrl =
+    draft.deliveryMode === "Envío a Domicilio"
+      ? `https://www.google.com/maps/dir/?api=1&origin=-13.55621,-71.85640&destination=${encodeURIComponent(
+          `${draft.deliveryDetail}, Cusco, Peru`
+        )}`
+      : "https://www.google.com/maps/dir/?api=1&destination=-13.55621,-71.85640";
 
   if (backendMode === "google-sheets") {
     let availablePoints: number | null = null;
@@ -1639,9 +1687,13 @@ export async function createOrder(input: CreateOrderInput): Promise<{
       shippingCost: draft.shippingCost,
       montoFinalSoles: totals.finalPaid,
       metodoPago: draft.methodLabel,
+      paymentKey: isYapePayment ? "yape" : "efectivo",
       metodoEntrega: draft.deliveryMode,
       direccionEnvio: draft.deliveryDetail,
       puntoRecojoCampus: draft.pickupPoint,
+      payerName,
+      payerPhone,
+      trackingMapUrl: defaultTrackingMapUrl,
     });
 
     if (!gasRes.ok) {
@@ -1801,6 +1853,9 @@ export async function createOrder(input: CreateOrderInput): Promise<{
     pickupPoint: draft.pickupPoint,
     date: nowFormatted,
     status,
+    payerName: payerName || undefined,
+    payerPhone: payerPhone || undefined,
+    trackingMapUrl: defaultTrackingMapUrl,
   };
 
   state.orders.unshift(receipt);

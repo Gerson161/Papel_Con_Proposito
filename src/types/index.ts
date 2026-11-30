@@ -4,7 +4,7 @@ export type ThemeAtmosphere = "solar" | "prisma";
 
 export type DeliveryMode = "recojo" | "envio";
 
-export type PaymentMethod = "yape" | "efectivo" | "tarjeta";
+export type PaymentMethod = "yape" | "efectivo";
 
 export interface UserProfile {
   correo: string;
@@ -40,6 +40,11 @@ export interface WebConfig {
   heroAnnouncement: string;
   shippingCostSoles: number;
   yapeNumber?: string;
+  paperRecycledKg?: number | null;
+  whatsappPhone?: string;
+  socialTikTok?: string;
+  socialInstagram?: string;
+  socialFacebook?: string;
   stations?: CampusStation[];
 }
 
@@ -107,6 +112,9 @@ export interface OrderReceipt {
   pickupPoint: string;
   date: string;
   status: string;
+  payerName?: string;
+  payerPhone?: string;
+  trackingMapUrl?: string;
 }
 
 export interface GlobalMetrics {

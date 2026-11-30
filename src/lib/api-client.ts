@@ -391,6 +391,8 @@ export async function apiCreateOrder(payload: {
   deliveryDetail: string;
   pickupPoint: string;
   paymentMethod: PaymentMethod;
+  payerName?: string;
+  payerPhone?: string;
 }): Promise<{ ok: boolean; receipt?: OrderReceipt; nuevoSaldo?: number; error?: string }> {
   try {
     const res = await fetch("/api/orders", {

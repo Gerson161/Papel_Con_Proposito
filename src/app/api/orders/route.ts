@@ -23,6 +23,8 @@ interface CreateOrderPayload extends Record<string, unknown> {
   deliveryAddress?: string;
   pickupPoint?: string;
   paymentMethod?: PaymentMethod | string;
+  payerName?: string;
+  payerPhone?: string;
 }
 
 /**
@@ -65,6 +67,8 @@ export async function POST(req: Request) {
     deliveryAddress: body.deliveryAddress ? String(body.deliveryAddress) : undefined,
     pickupPoint: body.pickupPoint ? String(body.pickupPoint) : undefined,
     paymentMethod: body.paymentMethod ? String(body.paymentMethod) : "yape",
+    payerName: body.payerName ? String(body.payerName) : undefined,
+    payerPhone: body.payerPhone ? String(body.payerPhone) : undefined,
   });
 
   if (!result.ok) {

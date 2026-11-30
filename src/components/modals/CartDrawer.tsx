@@ -25,6 +25,7 @@ import {
 export function CartDrawer() {
   const {
     cart,
+    webConfig,
     updateCartQty,
     removeFromCart,
     clearCart,
@@ -37,6 +38,11 @@ export function CartDrawer() {
   } = useApp();
 
   const isPrisma = atmosphere === "prisma";
+  const cleanWa = String(webConfig.whatsappPhone || "51972213867").replace(/\D/g, "");
+  const whatsappDigits = cleanWa.startsWith("51") ? cleanWa : `51${cleanWa}`;
+  const whatsappUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+    "Hola Papel con Propósito UC Cusco, quisiera comunicarme con el vendedor para consultar sobre un producto o pedido."
+  )}`;
 
   useEffect(() => {
     if (!isCartDrawerOpen) return;
@@ -85,82 +91,137 @@ export function CartDrawer() {
 
   return (
     <>
-      {/* Desktop Floating Apple Liquid Glass Cart Capsule (bottom-right when items > 0) */}
-      <AnimatePresence>
-        {totalItems > 0 && !isCartDrawerOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 14, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.9 }}
-            className="fixed bottom-6 right-6 z-40 hidden md:block"
+      {/* Desktop Bottom-Right Floating Stack: WhatsApp Seller CTA directly above Cart Capsule */}
+      <div className="fixed bottom-4 right-4 z-40 hidden flex-col items-end gap-2 md:flex">
+        <LiquidSurface
+          variant="capsule"
+          liquidPress
+          interactiveLight
+          borderRadius={999}
+          configOverrides={{
+            blur: 16,
+            tintOpacity: isPrisma ? 0.56 : 0.65,
+          }}
+        >
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Contactar al vendedor por WhatsApp (972213867)"
+            className="flex items-center gap-2 px-3 py-1.5 text-[var(--text-primary)] transition hover:text-emerald-500"
           >
-            <LiquidSurface
-              variant="capsule"
-              liquidPress
-              interactiveLight
-              borderRadius={999}
-              configOverrides={{
-                blur: 16,
-                tintOpacity: isPrisma ? 0.56 : 0.62,
-              }}
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#25D366] text-white shadow-md shadow-[#25D366]/30">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.8 14.12c-.24.68-1.41 1.3-1.95 1.38-.52.08-1.18.11-1.91-.12-.45-.14-1.02-.34-1.75-.66-3.09-1.34-5.1-4.47-5.26-4.68-.15-.21-1.26-1.67-1.26-3.19s.79-2.26 1.07-2.57c.28-.31.62-.39.82-.39.2 0 .41 0 .59.01.19.01.44-.07.69.53.26.62.87 2.13.95 2.28.08.16.13.34.03.55-.1.21-.15.34-.31.52-.15.18-.32.4-.46.54-.15.15-.31.32-.13.62.18.31.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.49 1.54.31.15.49.13.67-.08.18-.21.77-.9.98-1.21.21-.31.41-.26.69-.16.28.11 1.8.85 2.11 1 .31.15.51.23.59.36.08.13.08.75-.16 1.43z" />
+              </svg>
+            </span>
+            <div className="text-left leading-tight">
+              <p className="text-[9.5px] font-bold uppercase tracking-wider text-emerald-500">
+                WhatsApp Vendedor
+              </p>
+              <p className="text-[11.5px] font-extrabold">972 213 867</p>
+            </div>
+          </a>
+        </LiquidSurface>
+
+        <AnimatePresence>
+          {totalItems > 0 && !isCartDrawerOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.9 }}
             >
-              <button
-                type="button"
-                onClick={() => setIsCartDrawerOpen(true)}
-                aria-label={`Abrir carrito (${totalItems} productos)`}
-                className="flex items-center gap-3 px-4 py-2.5 text-[var(--text-primary)] cursor-pointer"
+              <LiquidSurface
+                variant="capsule"
+                liquidPress
+                interactiveLight
+                borderRadius={999}
+                configOverrides={{
+                  blur: 16,
+                  tintOpacity: isPrisma ? 0.56 : 0.62,
+                }}
               >
-                <div className="apple-liquid-inset relative flex h-9 w-9 items-center justify-center rounded-full text-emerald-500">
-                  <ShoppingBag className="h-4.5 w-4.5" />
-                  <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-[#0f2419] shadow">
-                    {totalItems}
-                  </span>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCartDrawerOpen(true)}
+                  aria-label={`Abrir carrito (${totalItems} productos)`}
+                  className="flex items-center gap-3 px-4 py-2.5 text-[var(--text-primary)] cursor-pointer"
+                >
+                  <div className="apple-liquid-inset relative flex h-9 w-9 items-center justify-center rounded-full text-emerald-500">
+                    <ShoppingBag className="h-4.5 w-4.5" />
+                    <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-[#0f2419] shadow">
+                      {totalItems}
+                    </span>
+                  </div>
 
-                <div className="text-left leading-tight">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                    Tu Carrito
-                  </p>
-                  <p className="text-sm font-extrabold">
-                    S/ {subtotal.toFixed(2)}
-                  </p>
-                </div>
-              </button>
-            </LiquidSurface>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                  <div className="text-left leading-tight">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      Tu Carrito
+                    </p>
+                    <p className="text-sm font-extrabold">
+                      S/ {subtotal.toFixed(2)}
+                    </p>
+                  </div>
+                </button>
+              </LiquidSurface>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
-      {/* Mobile Elevated Floating Apple Liquid Glass Cart Pill */}
-      <AnimatePresence>
-        {totalItems > 0 && !isCartDrawerOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 14, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.9 }}
-            className="fixed bottom-24 right-4 z-40 md:hidden"
+      {/* Mobile Bottom-Right Floating Stack: WhatsApp above Cart Pill */}
+      <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2 md:hidden">
+        <LiquidSurface
+          variant="capsule"
+          liquidPress
+          borderRadius={999}
+          configOverrides={{ blur: 18, tintOpacity: isPrisma ? 0.6 : 0.7 }}
+        >
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Contactar vendedor por WhatsApp"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold text-[var(--text-primary)]"
           >
-            <LiquidSurface
-              variant="capsule"
-              liquidPress
-              borderRadius={999}
-              configOverrides={{ blur: 18, tintOpacity: isPrisma ? 0.6 : 0.68 }}
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#25D366] text-white">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
+                <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.8 14.12c-.24.68-1.41 1.3-1.95 1.38-.52.08-1.18.11-1.91-.12-.45-.14-1.02-.34-1.75-.66-3.09-1.34-5.1-4.47-5.26-4.68-.15-.21-1.26-1.67-1.26-3.19s.79-2.26 1.07-2.57c.28-.31.62-.39.82-.39.2 0 .41 0 .59.01.19.01.44-.07.69.53.26.62.87 2.13.95 2.28.08.16.13.34.03.55-.1.21-.15.34-.31.52-.15.18-.32.4-.46.54-.15.15-.31.32-.13.62.18.31.8 1.32 1.72 2.14 1.18 1.05 2.18 1.38 2.49 1.54.31.15.49.13.67-.08.18-.21.77-.9.98-1.21.21-.31.41-.26.69-.16.28.11 1.8.85 2.11 1 .31.15.51.23.59.36.08.13.08.75-.16 1.43z" />
+              </svg>
+            </span>
+            <span>WhatsApp</span>
+          </a>
+        </LiquidSurface>
+
+        <AnimatePresence>
+          {totalItems > 0 && !isCartDrawerOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 14, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.9 }}
             >
-              <button
-                type="button"
-                onClick={() => setIsCartDrawerOpen(true)}
-                aria-label={`Ver carrito (${totalItems} artículos)`}
-                className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[var(--text-primary)] cursor-pointer"
+              <LiquidSurface
+                variant="capsule"
+                liquidPress
+                borderRadius={999}
+                configOverrides={{ blur: 18, tintOpacity: isPrisma ? 0.6 : 0.68 }}
               >
-                <ShoppingBag className="h-3.5 w-3.5 text-amber-500" />
-                <span>{totalItems}</span>
-                <span className="opacity-60">·</span>
-                <span>S/ {subtotal.toFixed(2)}</span>
-              </button>
-            </LiquidSurface>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                <button
+                  type="button"
+                  onClick={() => setIsCartDrawerOpen(true)}
+                  aria-label={`Ver carrito (${totalItems} artículos)`}
+                  className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[var(--text-primary)] cursor-pointer"
+                >
+                  <ShoppingBag className="h-3.5 w-3.5 text-amber-500" />
+                  <span>{totalItems}</span>
+                  <span className="opacity-60">·</span>
+                  <span>S/ {subtotal.toFixed(2)}</span>
+                </button>
+              </LiquidSurface>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Slide-Over Cart Drawer */}
       <AnimatePresence>

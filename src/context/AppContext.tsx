@@ -94,6 +94,8 @@ interface AppContextValue {
     deliveryPhone?: string;
     selectedPickupCampus?: string;
     paymentMethod: PaymentMethod;
+    payerName?: string;
+    payerPhone?: string;
   }) => Promise<{ ok: boolean; receipt?: OrderReceipt; error?: string }>;
   refreshData: () => Promise<void>;
 }
@@ -124,6 +126,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     heroAnnouncement: "",
     shippingCostSoles: SHIPPING_COST_SOLES,
     yapeNumber: "984 505 202",
+    paperRecycledKg: null,
+    whatsappPhone: "51972213867",
+    socialTikTok: "https://www.tiktok.com/@papelconproposito.uc",
+    socialInstagram: "https://www.instagram.com/papelconproposito.uc/",
+    socialFacebook: "https://www.facebook.com/papelconproposito.uc",
   });
   const [backendMode, setBackendMode] = useState<"google-sheets" | "supabase" | "local-demo">("local-demo");
   const [globalMetrics, setGlobalMetrics] = useState<GlobalMetrics>({
@@ -369,6 +376,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       deliveryPhone?: string;
       selectedPickupCampus?: string;
       paymentMethod: PaymentMethod;
+      payerName?: string;
+      payerPhone?: string;
     }) => {
       if (!currentUser) {
         setAuthTab("login");
@@ -424,6 +433,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         deliveryDetail,
         pickupPoint,
         paymentMethod: payload.paymentMethod,
+        payerName: payload.payerName,
+        payerPhone: payload.payerPhone,
       });
 
       if (res.ok && res.receipt) {
@@ -444,8 +455,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setCart([]);
         setIsCartDrawerOpen(false);
         showToast(
-          "¡Pago y Pedido Confirmado!",
-          `Orden ${res.receipt.orderId} generada · Saldo actual: ${remaining} Pts.`
+          payload.paymentMethod === "yape"
+            ? "¡Pago enviado a verificación!"
+            : "¡Pedido reservado para Recojo en Campus!",
+          payload.paymentMethod === "yape"
+            ? `Orden ${res.receipt.orderId} en espera de verificación Yape · Saldo: ${remaining} Pts.`
+            : `Orden ${res.receipt.orderId} confirmada · Saldo: ${remaining} Pts.`
         );
         await refreshData(currentUser.correo);
         return { ok: true, receipt: res.receipt };

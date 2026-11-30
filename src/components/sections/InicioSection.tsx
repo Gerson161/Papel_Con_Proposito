@@ -7,8 +7,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowRight,
   ChevronDown,
-  Droplets,
-  FileSpreadsheet,
   Leaf,
   MapPin,
   Package,
@@ -20,7 +18,6 @@ import {
   Sparkles,
   Sprout,
   Sun,
-  Trees,
   Users,
 } from "lucide-react";
 import {
@@ -627,95 +624,61 @@ export function InicioSection() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left: Bento Impact Metrics */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5">
-            <div
-              onMouseMove={handleSpotlightMove}
-              className="bento-impact-card spotlight-card frosted-capsule flex flex-col justify-between rounded-3xl p-6"
+          {/* Left: Single Focused Paper Recycled Metric (editable in Admin) */}
+          <div className="lg:col-span-5">
+            <LiquidSurface
+              variant="panel"
+              borderRadius={28}
+              interactiveLight
+              className="bento-impact-card h-full"
+              innerClassName="spotlight-card flex h-full flex-col justify-between p-6 sm:p-8"
             >
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Papel Recuperado
-                </span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-500">
-                  <Scale className="h-5 w-5" />
-                </span>
-              </div>
-              <div className="relative z-10 mt-6">
-                <p className="text-4xl font-black tracking-tight text-emerald-500">
-                  {globalMetrics.totalKg.toFixed(1)} kg
-                </p>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Material acopiado en las 4 Eco-Estaciones
-                </p>
-              </div>
-            </div>
+              <div
+                onMouseMove={handleSpotlightMove}
+                className="flex h-full flex-col justify-between gap-6"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-500">
+                      <Recycle className="h-3.5 w-3.5" />
+                      <span>Impacto Real UC Cusco</span>
+                    </span>
+                    <h3 className="mt-3 text-xl font-extrabold sm:text-2xl">
+                      Cantidad de Papel Reciclado
+                    </h3>
+                  </div>
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-500">
+                    <Scale className="h-6 w-6" />
+                  </span>
+                </div>
 
-            <div
-              onMouseMove={handleSpotlightMove}
-              className="bento-impact-card spotlight-card frosted-capsule flex flex-col justify-between rounded-3xl p-6"
-            >
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Hojas Salvadas
-                </span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
-                  <FileSpreadsheet className="h-5 w-5" />
-                </span>
-              </div>
-              <div className="relative z-10 mt-6">
-                <p className="text-4xl font-black tracking-tight text-amber-500">
-                  {globalMetrics.totalHojas.toLocaleString("es-PE")}
-                </p>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Apuntes y separatas reincorporadas
-                </p>
-              </div>
-            </div>
+                <div className="py-4">
+                  <p className="text-5xl font-black tracking-tight text-emerald-500 sm:text-6xl">
+                    {globalMetrics.totalKg.toFixed(1)}{" "}
+                    <span className="text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl">
+                      kg
+                    </span>
+                  </p>
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--text-muted)]">
+                    Total de papel reciclado y recuperado dentro de nuestro campus universitario para transformarlo en papel plantable y libretas artesanales.
+                  </p>
+                </div>
 
-            <div
-              onMouseMove={handleSpotlightMove}
-              className="bento-impact-card spotlight-card frosted-capsule flex flex-col justify-between rounded-3xl p-6"
-            >
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Agua Ahorrada
-                </span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-500/15 text-cyan-500">
-                  <Droplets className="h-5 w-5" />
-                </span>
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--glass-border)] pt-4 text-xs">
+                  <span className="font-semibold text-[var(--text-muted)]">
+                    200 hojas recuperadas = 1 kg
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection("entrega")}
+                    className="inline-flex cursor-pointer items-center gap-1 font-extrabold text-emerald-500 hover:underline"
+                  >
+                    <span>Sumar papel</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
-              <div className="relative z-10 mt-6">
-                <p className="text-4xl font-black tracking-tight text-cyan-500">
-                  {globalMetrics.totalAgua.toLocaleString("es-PE")} L
-                </p>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Ahorro hídrico frente a pulpa virgen
-                </p>
-              </div>
-            </div>
-
-            <div
-              onMouseMove={handleSpotlightMove}
-              className="bento-impact-card spotlight-card frosted-capsule flex flex-col justify-between rounded-3xl p-6"
-            >
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  Árboles Protegidos
-                </span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-500/15 text-teal-500">
-                  <Trees className="h-5 w-5" />
-                </span>
-              </div>
-              <div className="relative z-10 mt-6">
-                <p className="text-4xl font-black tracking-tight text-teal-500">
-                  {globalMetrics.arboles}
-                </p>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Árboles maduros preservados este ciclo
-                </p>
-              </div>
-            </div>
+            </LiquidSurface>
           </div>
 
           {/* Right: Interactive Germination Lab (Apple Liquid Glass Panel) */}
@@ -938,11 +901,98 @@ export function InicioSection() {
           })}
         </div>
 
+        {/* Nuestras Redes Oficiales (TikTok, Instagram, Facebook) */}
+        <LiquidSurface
+          variant="panel"
+          borderRadius={32}
+          interactiveLight
+          className="mt-16"
+          innerClassName="p-6 sm:p-8"
+        >
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-xl">
+              <span className="text-xs font-bold tracking-widest uppercase text-emerald-500">
+                05 / Comunidad &amp; Novedades
+              </span>
+              <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
+                Nuestras Redes
+              </h2>
+              <p className="mt-2 text-sm text-[var(--text-muted)]">
+                Sigue nuestras jornadas de reciclaje en Campus Angostura, ferias circulares, tutoriales de siembra de papel plantable y lanzamientos exclusivos.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:w-auto lg:min-w-[560px]">
+              {/* TikTok */}
+              <a
+                href={webConfig.socialTikTok || "https://www.tiktok.com/@papelconproposito.uc"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="frosted-capsule group flex items-center gap-3 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-500/50"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-md transition-transform group-hover:scale-105">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden="true">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold">TikTok</p>
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Videos &amp; retos
+                  </p>
+                </div>
+              </a>
+
+              {/* Instagram */}
+              <a
+                href={webConfig.socialInstagram || "https://www.instagram.com/papelconproposito.uc/"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="frosted-capsule group flex items-center gap-3 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-pink-500/50"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white shadow-md transition-transform group-hover:scale-105">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="2" aria-hidden="true">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold">Instagram</p>
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Fotos &amp; reels
+                  </p>
+                </div>
+              </a>
+
+              {/* Facebook */}
+              <a
+                href={webConfig.socialFacebook || "https://www.facebook.com/papelconproposito.uc"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="frosted-capsule group flex items-center gap-3 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-blue-500/50"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1877F2] text-white shadow-md transition-transform group-hover:scale-105">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden="true">
+                    <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.7V4.9c-.3 0-1.3-.1-2.5-.1-2.4 0-4.1 1.5-4.1 4.2V11H7.5v3h2.7v8h3.3z" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-extrabold">Facebook</p>
+                  <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Comunidad UC
+                  </p>
+                </div>
+              </a>
+            </div>
+          </div>
+        </LiquidSurface>
+
         {/* Elegant Apple Liquid Glass Studio Footer */}
         <LiquidSurface
           variant="panel"
           borderRadius={32}
-          className="mt-16"
+          className="mt-8"
           innerClassName="p-6 sm:p-8"
         >
         <footer>

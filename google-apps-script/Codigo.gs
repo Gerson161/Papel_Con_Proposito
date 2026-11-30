@@ -369,8 +369,13 @@ function asegurarEsquemaV2(ss) {
     shConfig.appendRow(['Clave', 'Valor', 'Descripcion']);
     shConfig.appendRow(['hero_kicker', 'UC Cusco · Economía Circular · Studio C505', 'Etiqueta superior del Hero en la página principal']);
     shConfig.appendRow(['hero_announcement', '', 'Banner opcional de campaña o anuncio en la página principal']);
-    shConfig.appendRow(['shipping_cost_soles', '3', 'Costo de envío a domicilio en Soles (S/)']);
+    shConfig.appendRow(['shipping_cost_soles', '1.5', 'Costo de envío a domicilio en Soles (entre S/ 1.00 y S/ 2.00)']);
     shConfig.appendRow(['yape_number', '984 505 202', 'Número de Yape / Plin mostrado en Confirmación de Pago']);
+    shConfig.appendRow(['paper_recycled_kg', '', 'Cantidad manual de papel reciclado en kg (vacío = suma automática)']);
+    shConfig.appendRow(['whatsapp_phone', '51972213867', 'Número de WhatsApp del vendedor con código de país']);
+    shConfig.appendRow(['social_tiktok', 'https://www.tiktok.com/@papelconproposito.uc', 'Enlace oficial a TikTok']);
+    shConfig.appendRow(['social_instagram', 'https://www.instagram.com/papelconproposito.uc/', 'Enlace oficial a Instagram']);
+    shConfig.appendRow(['social_facebook', 'https://www.facebook.com/papelconproposito.uc', 'Enlace oficial a Facebook']);
     shConfig.appendRow(['vercel_url', 'https://papel-con-proposito.vercel.app', 'URL pública de la web principal en Vercel']);
     shConfig.appendRow(['campus_stations_json', JSON.stringify(DEFAULT_STATIONS_CONFIG), 'Estado y porcentaje de llenado de las 4 Eco-Estaciones']);
   }
@@ -499,13 +504,22 @@ function leerConfiguracionWeb(shConfig) {
   }
 
   var shipNum = Number(map.shipping_cost_soles);
-  var shippingCostSoles = (isFinite(shipNum) && shipNum >= 0 && shipNum <= 50) ? +shipNum.toFixed(2) : 3.0;
+  var shippingCostSoles = (isFinite(shipNum) && shipNum >= 0 && shipNum <= 50) ? +shipNum.toFixed(2) : 1.5;
+
+  var rawKg = map.paper_recycled_kg;
+  var kgNum = (rawKg !== undefined && rawKg !== null && String(rawKg).trim() !== '') ? Number(rawKg) : NaN;
+  var paperRecycledKg = (isFinite(kgNum) && kgNum >= 0) ? +kgNum.toFixed(1) : null;
 
   return {
     heroKicker: String(map.hero_kicker || 'UC Cusco · Economía Circular · Studio C505').trim(),
     heroAnnouncement: String(map.hero_announcement || '').trim(),
     shippingCostSoles: shippingCostSoles,
     yapeNumber: String(map.yape_number || '984 505 202').trim(),
+    paperRecycledKg: paperRecycledKg,
+    whatsappPhone: String(map.whatsapp_phone || '51972213867').trim(),
+    socialTikTok: String(map.social_tiktok || 'https://www.tiktok.com/@papelconproposito.uc').trim(),
+    socialInstagram: String(map.social_instagram || 'https://www.instagram.com/papelconproposito.uc/').trim(),
+    socialFacebook: String(map.social_facebook || 'https://www.facebook.com/papelconproposito.uc').trim(),
     vercelUrl: String(map.vercel_url || 'https://papel-con-proposito.vercel.app').trim(),
     stations: stations
   };
@@ -1026,8 +1040,29 @@ function registrarCanjePedido(datos) {
     var idPedido = 'PED-' + Math.floor(10000 + Math.random() * 90000);
     var ahora = new Date();
     var direccionEnvio = String(datos.direccionEnvio || datos.puntoRecojoCampus || 'Campus UC San Jerónimo').trim();
-    var estadoPedido = esEnvio ? 'Pendiente de Despacho' : 'Listo para recojo en Campus';
     var metodoPago = String(datos.metodoPago || 'Yape / Plin').trim();
+    var paymentKey = String(datos.paymentKey || '').trim().toLowerCase();
+    if (paymentKey === 'tarjeta' || metodoPago.toLowerCase().indexOf('tarjeta') !== -1) {
+      return { ok: false, error: 'Método de pago con tarjeta deshabilitado. Selecciona Yape / Plin o Pago en Campus.' };
+    }
+    var esYape = paymentKey === 'yape' || metodoPago.toLowerCase().indexOf('yape') !== -1;
+    var payerName = String(datos.payerName || '').trim();
+    var payerPhone = String(datos.payerPhone || '').trim();
+    if (esYape && (!payerName || payerPhone.length < 7)) {
+      return { ok: false, error: 'Para pagos con Yape ingresa tu nombre completo y teléfono.' };
+    }
+    var trackingMapUrl = String(datos.trackingMapUrl || '').trim();
+
+    if (!trackingMapUrl) {
+      trackingMapUrl = esEnvio
+        ? 'https://www.google.com/maps/dir/?api=1&origin=-13.55621,-71.85640&destination=' + encodeURIComponent(direccionEnvio + ', Cusco, Peru')
+        : 'https://www.google.com/maps/dir/?api=1&destination=-13.55621,-71.85640';
+    }
+
+    var estadoPedido = esYape
+      ? 'Pendiente de Verificación de Pago'
+      : (esEnvio ? 'Pendiente de Despacho' : 'Listo para recojo en Campus');
+
     var nombre = String(datos.nombre || 'Estudiante UC').trim();
     var productosResumen = validatedItems.map(function (it) { return it.qty + 'x ' + it.name; }).join(', ');
 
@@ -1036,7 +1071,10 @@ function registrarCanjePedido(datos) {
       subtotal: subtotal,
       discountSoles: discountSoles,
       shippingCost: shippingCost,
-      pickupPoint: String(datos.puntoRecojoCampus || direccionEnvio).trim()
+      pickupPoint: String(datos.puntoRecojoCampus || direccionEnvio).trim(),
+      payerName: payerName,
+      payerPhone: payerPhone,
+      trackingMapUrl: trackingMapUrl
     };
 
     shP.appendRow([
@@ -1060,7 +1098,10 @@ function registrarCanjePedido(datos) {
       method: metodoPago,
       pickupPoint: detalleMeta.pickupPoint,
       date: formatFechaLegible(ahora),
-      status: estadoPedido
+      status: estadoPedido,
+      payerName: payerName,
+      payerPhone: payerPhone,
+      trackingMapUrl: trackingMapUrl
     };
 
     var res = { ok: true, idPedido: idPedido, receipt: receipt };
@@ -1075,7 +1116,7 @@ function registrarCanjePedido(datos) {
   }
 }
 
-function actualizarEstadoPedidoInterno(idPedido, nuevoEstado) {
+function actualizarEstadoPedidoInterno(idPedido, nuevoEstado, trackingMapUrl) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
@@ -1093,6 +1134,14 @@ function actualizarEstadoPedidoInterno(idPedido, nuevoEstado) {
     for (var i = 1; i < pData.length; i++) {
       if (String(pData[i][0] || '').trim().toUpperCase() === cleanId) {
         shP.getRange(i + 1, 11).setValue(cleanEstado);
+        if (trackingMapUrl !== undefined && String(trackingMapUrl).trim() !== '') {
+          var meta = {};
+          if (pData[i].length > 11 && pData[i][11]) {
+            try { meta = JSON.parse(String(pData[i][11])) || {}; } catch (e) { meta = {}; }
+          }
+          meta.trackingMapUrl = String(trackingMapUrl).trim();
+          shP.getRange(i + 1, 12).setValue(JSON.stringify(meta));
+        }
         return { ok: true, mensaje: 'Pedido ' + cleanId + ' actualizado a "' + cleanEstado + '".' };
       }
     }
@@ -1175,7 +1224,10 @@ function mapearPedidos(pData, correo) {
         method: String(pData[k][7] || 'Yape / Plin'),
         pickupPoint: String(meta.pickupPoint || direccion || 'Campus UC San Jerónimo'),
         date: formatFechaLegible(pData[k][1]),
-        status: String(pData[k][10] || 'Confirmado')
+        status: String(pData[k][10] || 'Confirmado'),
+        payerName: String(meta.payerName || ''),
+        payerPhone: String(meta.payerPhone || ''),
+        trackingMapUrl: String(meta.trackingMapUrl || '')
       });
     }
   }
@@ -1228,6 +1280,7 @@ function obtenerEstadoGlobal(correo) {
 
   var catalogoActivo = mapearCatalogo(sheets.shCatalogo, false);
   var configWeb = leerConfiguracionWeb(sheets.shConfig);
+  var resolvedKg = configWeb.paperRecycledKg !== null ? configWeb.paperRecycledKg : +totalKilosGlobal.toFixed(1);
 
   return {
     ok: true,
@@ -1237,10 +1290,10 @@ function obtenerEstadoGlobal(correo) {
     catalogo: catalogoActivo,
     configWeb: configWeb,
     metricasGlobales: {
-      totalKg: +totalKilosGlobal.toFixed(1),
+      totalKg: resolvedKg,
       totalHojas: entregasMapped.totalHojasGlobal,
       totalAgua: Math.round(totalAguaGlobal),
-      arboles: Math.max(4, Math.round(totalKilosGlobal / 38)),
+      arboles: Math.max(4, Math.round(resolvedKg / 38)),
       activeUsers: Math.max(0, uData.length - 1)
     }
   };
@@ -1297,10 +1350,15 @@ function adminConstruirPanelDatos(ss) {
   var pedidos = mapearPedidos(pData, null);
   var ingresosSoles = 0;
   var pedidosPendientes = 0;
+  var pagosPorVerificar = 0;
   for (var k = 0; k < pedidos.length; k++) {
-    var stLower = String(pedidos[k].status || '').toLowerCase();
-    if (stLower.indexOf('cancel') === -1) {
+    var stRaw = String(pedidos[k].status || '');
+    var stLower = stRaw.toLowerCase();
+    if (stLower.indexOf('cancel') === -1 && stLower.indexOf('rechaz') === -1 && stLower.indexOf('verificación de pago') === -1) {
       ingresosSoles += pedidos[k].finalPaid;
+    }
+    if (stRaw === 'Pendiente de Verificación de Pago') {
+      pagosPorVerificar++;
     }
     if (stLower.indexOf('pendiente') !== -1 || stLower.indexOf('prepar') !== -1 || stLower.indexOf('camino') !== -1) {
       pedidosPendientes++;
@@ -1318,16 +1376,18 @@ function adminConstruirPanelDatos(ss) {
   }
 
   var configWeb = leerConfiguracionWeb(sheets.shConfig);
+  var resolvedKg = configWeb.paperRecycledKg !== null ? configWeb.paperRecycledKg : +totalKilos.toFixed(1);
 
   return {
     resumen: {
       totalUsuarios: usuarios.length,
       totalEcoPuntosCirculacion: totalEcoPuntos,
-      totalKilos: +totalKilos.toFixed(1),
+      totalKilos: resolvedKg,
       totalHojas: entregasMapped.totalHojasGlobal,
       totalAgua: Math.round(totalAgua),
       totalPedidos: pedidos.length,
       pedidosPendientes: pedidosPendientes,
+      pagosPorVerificar: pagosPorVerificar,
       ingresosSoles: +ingresosSoles.toFixed(2),
       entregasPendientes: entregasPendientes,
       productosTotal: productos.length,
@@ -1648,13 +1708,95 @@ function adminValidarEntrega(token, idTicket, kilosReales) {
   return res;
 }
 
-function adminActualizarPedido(token, idPedido, nuevoEstado) {
+function adminActualizarPedido(token, idPedido, nuevoEstado, trackingMapUrl) {
   var session = verificarSesionAdmin(token);
   if (!session) return { ok: false, authError: true, error: 'Sesión expirada.' };
-  var res = actualizarEstadoPedidoInterno(idPedido, nuevoEstado);
+  var res = actualizarEstadoPedidoInterno(idPedido, nuevoEstado, trackingMapUrl);
   if (!res.ok) return res;
   res.dashboard = adminConstruirPanelDatos(SpreadsheetApp.getActiveSpreadsheet());
   return res;
+}
+
+function adminVerificarPago(token, idPedido, aprobado, trackingMapUrl) {
+  var session = verificarSesionAdmin(token);
+  if (!session) return { ok: false, authError: true, error: 'Sesión expirada.' };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var cleanId = String(idPedido || '').trim().toUpperCase();
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheets = asegurarEsquemaV2(ss);
+    var shP = sheets.shPedidos;
+    var pData = shP.getDataRange().getValues();
+
+    for (var i = 1; i < pData.length; i++) {
+      if (String(pData[i][0] || '').trim().toUpperCase() === cleanId) {
+        var estadoActual = String(pData[i][10] || '').trim();
+        if (estadoActual !== 'Pendiente de Verificación de Pago') {
+          return { ok: false, error: 'Este pedido ya fue procesado (' + estadoActual + ').' };
+        }
+
+        var meta = {};
+        if (pData[i].length > 11 && pData[i][11]) {
+          try { meta = JSON.parse(String(pData[i][11])) || {}; } catch (e) { meta = {}; }
+        }
+        var esEnvio = String(pData[i][8] || '').toLowerCase().indexOf('domicilio') !== -1;
+
+        if (aprobado) {
+          var nextStatus = esEnvio ? 'Pago Verificado · En preparación' : 'Listo para recojo en Campus';
+          if (trackingMapUrl && String(trackingMapUrl).trim()) {
+            meta.trackingMapUrl = String(trackingMapUrl).trim();
+            shP.getRange(i + 1, 12).setValue(JSON.stringify(meta));
+          }
+          shP.getRange(i + 1, 11).setValue(nextStatus);
+          return {
+            ok: true,
+            mensaje: 'Pago confirmado para ' + cleanId + '. Estado: "' + nextStatus + '".',
+            dashboard: adminConstruirPanelDatos(ss)
+          };
+        } else {
+          // Rechazado: reembolsar EcoPuntos y restaurar Stock
+          var correo = String(pData[i][2] || '').trim().toLowerCase();
+          var ptsUsados = Math.max(0, Math.round(Number(pData[i][5]) || 0));
+          if (ptsUsados > 0 && correo) {
+            var uData = sheets.shUsuarios.getDataRange().getValues();
+            for (var u = 1; u < uData.length; u++) {
+              if (String(uData[u][0] || '').trim().toLowerCase() === correo) {
+                var currPts = Number(uData[u][4]) || 0;
+                sheets.shUsuarios.getRange(u + 1, 5).setValue(currPts + ptsUsados);
+                break;
+              }
+            }
+          }
+          var items = Array.isArray(meta.items) ? meta.items : [];
+          if (items.length > 0) {
+            var cData = sheets.shCatalogo.getDataRange().getValues();
+            for (var it = 0; it < items.length; it++) {
+              var itemId = String(items[it].id || '').trim();
+              var qty = Math.max(0, Math.round(Number(items[it].qty) || 0));
+              for (var r = 1; r < cData.length; r++) {
+                if (String(cData[r][0] || '').trim() === itemId) {
+                  var currStk = Math.max(0, Math.round(Number(cData[r][8]) || 0));
+                  sheets.shCatalogo.getRange(r + 1, 9).setValue(currStk + qty);
+                  break;
+                }
+              }
+            }
+          }
+          shP.getRange(i + 1, 11).setValue('Pago Rechazado');
+          return {
+            ok: true,
+            mensaje: 'Pago rechazado para ' + cleanId + '. Se devolvieron Eco-Puntos y stock automáticamente.',
+            dashboard: adminConstruirPanelDatos(ss)
+          };
+        }
+      }
+    }
+    return { ok: false, error: 'Pedido ' + cleanId + ' no encontrado.' };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function adminGuardarConfig(token, cfg) {
@@ -1669,11 +1811,20 @@ function adminGuardarConfig(token, cfg) {
     var shCfg = sheets.shConfig;
     var data = shCfg.getDataRange().getValues();
 
+    var rawPaper = cfg.paperRecycledKg !== undefined && cfg.paperRecycledKg !== null && String(cfg.paperRecycledKg).trim() !== ''
+      ? String(Math.max(0, +(Number(cfg.paperRecycledKg)).toFixed(1)))
+      : '';
+
     var updates = {
       hero_kicker: String(cfg.heroKicker || 'UC Cusco · Economía Circular · Studio C505').trim(),
       hero_announcement: String(cfg.heroAnnouncement || '').trim(),
-      shipping_cost_soles: String(Math.max(0, Number(cfg.shippingCostSoles !== undefined ? cfg.shippingCostSoles : 3))),
+      shipping_cost_soles: String(Math.max(0, Number(cfg.shippingCostSoles !== undefined ? cfg.shippingCostSoles : 1.5))),
       yape_number: String(cfg.yapeNumber || '984 505 202').trim(),
+      paper_recycled_kg: rawPaper,
+      whatsapp_phone: String(cfg.whatsappPhone || '51972213867').trim(),
+      social_tiktok: String(cfg.socialTikTok || 'https://www.tiktok.com/@papelconproposito.uc').trim(),
+      social_instagram: String(cfg.socialInstagram || 'https://www.instagram.com/papelconproposito.uc/').trim(),
+      social_facebook: String(cfg.socialFacebook || 'https://www.facebook.com/papelconproposito.uc').trim(),
       vercel_url: String(cfg.vercelUrl || 'https://papel-con-proposito.vercel.app').trim(),
       campus_stations_json: JSON.stringify(Array.isArray(cfg.stations) ? cfg.stations : DEFAULT_STATIONS_CONFIG)
     };

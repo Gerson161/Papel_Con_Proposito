@@ -429,6 +429,7 @@
 
       <nav class="nav-tabs" aria-label="Módulos administrativos">
         <button class="nav-tab active" data-tab="resumen">📊 Resumen</button>
+        <button class="nav-tab" data-tab="pagos">💳 Verificar Pagos <span id="badge-pagos" class="tab-badge">0</span></button>
         <button class="nav-tab" data-tab="pedidos">📦 Pedidos <span id="badge-pedidos" class="tab-badge">0</span></button>
         <button class="nav-tab" data-tab="productos">🛍️ Productos &amp; Stock</button>
         <button class="nav-tab" data-tab="usuarios">👥 Usuarios &amp; Puntos</button>
@@ -450,6 +451,18 @@
     <main id="tab-resumen" class="tab-panel">
       <div class="kpi-grid" id="kpi-container"></div>
 
+      <div class="glass panel" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+        <div>
+          <h2 class="panel-title">Control Rápido: Papel Reciclado en Web (02 / Impacto Real)</h2>
+          <p class="panel-sub">Este valor en kg se muestra públicamente en la sección de Impacto Real de Vercel.</p>
+        </div>
+        <div class="inline-group">
+          <input id="quick-paper-kg" type="number" step="0.1" min="0" style="width:120px; text-align:right; font-weight:800;" aria-label="Kilogramos de papel reciclado" />
+          <span style="font-size:13px; font-weight:700; color:var(--muted);">kg</span>
+          <button id="btn-save-quick-kg" type="button" class="btn btn-sm btn-primary" onclick="saveQuickPaperKg()">Actualizar kg en Web</button>
+        </div>
+      </div>
+
       <div class="two-col">
         <div class="glass panel">
           <div class="panel-head">
@@ -465,13 +478,37 @@
         <div class="glass panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">Alertas de Stock &amp; Entregas QR</h2>
-              <p class="panel-sub">Productos por agotarse y pases esperando validación</p>
+              <h2 class="panel-title">Alertas de Pagos, Stock &amp; QR</h2>
+              <p class="panel-sub">Pagos Yape por confirmar, stock bajo y pases de reciclaje</p>
             </div>
-            <button type="button" class="btn btn-sm" onclick="switchTab('productos')">Ir a stock →</button>
+            <button type="button" class="btn btn-sm" onclick="switchTab('pagos')">Ir a pagos →</button>
           </div>
           <div id="alerts-container" style="display:flex; flex-direction:column; gap:10px;"></div>
         </div>
+      </div>
+    </main>
+
+    <!-- TAB 1B: VERIFICAR PAGOS YAPE -->
+    <main id="tab-pagos" class="tab-panel hidden">
+      <div class="glass panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Verificación Manual de Pagos Yape / Plin</h2>
+            <p class="panel-sub">Comprueba el titular y teléfono contra tu app Yape antes de aprobar el pedido. Si rechazas, los Eco-Puntos y stock se reembolsan automáticamente.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <input id="payment-search" type="search" placeholder="Buscar por PED-..., titular Yape, teléfono o correo..." />
+          </div>
+          <div class="filter-chips" id="payment-filters">
+            <button type="button" class="chip active" data-pfilter="pendientes">Por Verificar</button>
+            <button type="button" class="chip" data-pfilter="todos">Todos los Pagos Yape</button>
+          </div>
+        </div>
+
+        <div id="payments-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:14px;"></div>
       </div>
     </main>
 
@@ -481,16 +518,17 @@
         <div class="panel-head">
           <div>
             <h2 class="panel-title">Pedidos de Usuarios (Pedidos_Canjes)</h2>
-            <p class="panel-sub">Revisa artículos comprados, descuentos con Eco-Puntos, dirección y actualiza su estado.</p>
+            <p class="panel-sub">Revisa artículos comprados, descuentos con Eco-Puntos, dirección, enlace Google Maps y actualiza su estado.</p>
           </div>
         </div>
 
         <div class="toolbar">
           <div class="search-box">
-            <input id="order-search" type="search" placeholder="Buscar por ID (PED-...), cliente, correo o producto..." />
+            <input id="order-search" type="search" placeholder="Buscar por ID (PED-...), cliente, titular Yape, teléfono, correo o producto..." />
           </div>
           <div class="filter-chips" id="order-filters">
             <button type="button" class="chip active" data-filter="todos">Todos</button>
+            <button type="button" class="chip" data-filter="verificacion">Por Verificar Pago</button>
             <button type="button" class="chip" data-filter="pendientes">Pendientes / En curso</button>
             <button type="button" class="chip" data-filter="recojo">Listo Recojo</button>
             <button type="button" class="chip" data-filter="entregado">Entregados</button>
@@ -644,12 +682,32 @@
               <input id="cfg-announcement" type="text" placeholder="Ej. 🔥 Feria Circular este Viernes: 2x Eco-Puntos" />
             </div>
             <div>
-              <label for="cfg-shipping">Costo de Envío a Domicilio (S/)</label>
-              <input id="cfg-shipping" type="number" step="0.5" min="0" max="50" required />
+              <label for="cfg-paper-kg">Cantidad de Papel Reciclado en Web (kg)</label>
+              <input id="cfg-paper-kg" type="number" step="0.1" min="0" required />
+            </div>
+            <div>
+              <label for="cfg-shipping">Costo de Envío a Domicilio (S/ 1.00 - S/ 2.00)</label>
+              <input id="cfg-shipping" type="number" step="0.1" min="0" max="10" required />
             </div>
             <div>
               <label for="cfg-yape">Número de Yape / Plin Oficial</label>
               <input id="cfg-yape" type="text" required />
+            </div>
+            <div>
+              <label for="cfg-whatsapp">WhatsApp Vendedor (Botón sobre Carrito)</label>
+              <input id="cfg-whatsapp" type="text" placeholder="51972213867" required />
+            </div>
+            <div>
+              <label for="cfg-tiktok">URL TikTok (Nuestras Redes)</label>
+              <input id="cfg-tiktok" type="url" placeholder="https://www.tiktok.com/@papelconproposito" />
+            </div>
+            <div>
+              <label for="cfg-instagram">URL Instagram (Nuestras Redes)</label>
+              <input id="cfg-instagram" type="url" placeholder="https://www.instagram.com/papelconproposito" />
+            </div>
+            <div>
+              <label for="cfg-facebook">URL Facebook (Nuestras Redes)</label>
+              <input id="cfg-facebook" type="url" placeholder="https://www.facebook.com/papelconproposito" />
             </div>
             <div>
               <label for="cfg-vercel-url">URL Pública en Vercel (para vista previa)</label>
@@ -843,6 +901,8 @@
       admin: null,
       dashboard: null,
       activeTab: 'resumen',
+      paymentSearch: '',
+      paymentFilter: 'pendientes',
       orderSearch: '',
       orderFilter: 'todos',
       productSearch: '',
@@ -854,11 +914,14 @@
     };
 
     var ORDER_STATUSES = [
+      'Pendiente de Verificación de Pago',
+      'Pago Verificado · En preparación',
       'Pendiente de Despacho',
       'En preparación',
       'Listo para recojo en Campus',
       'En camino',
       'Entregado',
+      'Pago Rechazado',
       'Cancelado'
     ];
 
@@ -949,6 +1012,7 @@
 
       document.getElementById('admin-identity').textContent =
         (state.admin ? state.admin.nombre + ' (' + state.admin.correo + ')' : '');
+      document.getElementById('badge-pagos').textContent = r.pagosPorVerificar || 0;
       document.getElementById('badge-pedidos').textContent = r.pedidosPendientes;
       document.getElementById('badge-entregas').textContent = r.entregasPendientes;
 
@@ -957,6 +1021,7 @@
       }
 
       renderResumen(d);
+      renderPagos(d.pedidos || []);
       renderPedidos(d.pedidos || []);
       renderProductos(d.productos || []);
       renderUsuarios(d.usuarios || []);
@@ -966,13 +1031,19 @@
 
     function renderResumen(d) {
       var r = d.resumen;
+      var paperVal = (d.configWeb && d.configWeb.paperRecycledKg !== undefined && d.configWeb.paperRecycledKg !== null)
+        ? Number(d.configWeb.paperRecycledKg)
+        : Number(r.totalKilos || 0);
+      var quickKgInput = document.getElementById('quick-paper-kg');
+      if (quickKgInput) quickKgInput.value = Number(paperVal || 0);
+
       var kpis = [
+        { label: 'Pagos Yape por Verificar', value: r.pagosPorVerificar || 0, sub: 'Requieren confirmación manual', color: (r.pagosPorVerificar || 0) > 0 ? '#f59e0b' : '#10b981' },
         { label: 'Ingresos Pedidos', value: 'S/ ' + Number(r.ingresosSoles || 0).toFixed(2), sub: r.totalPedidos + ' pedidos totales', color: '#10b981' },
-        { label: 'Pedidos Pendientes', value: r.pedidosPendientes, sub: 'Por preparar o despachar', color: '#f59e0b' },
+        { label: 'Pedidos Pendientes', value: r.pedidosPendientes, sub: 'Por verificar, preparar o despachar', color: '#f59e0b' },
         { label: 'Tickets QR Pendientes', value: r.entregasPendientes, sub: 'Esperando pesaje en campus', color: '#06b6d4' },
-        { label: 'Usuarios Registrados', value: r.totalUsuarios, sub: r.totalEcoPuntosCirculacion + ' Eco-Pts en circulación', color: '#34d399' },
-        { label: 'Catálogo & Stock Bajo', value: r.productosActivos + ' activos', sub: r.productosStockBajo + ' con stock <= 5 u.', color: r.productosStockBajo > 0 ? '#fb7185' : '#10b981' },
-        { label: 'Papel & Agua Salvada', value: r.totalKilos + ' kg', sub: r.totalHojas + ' hojas · ' + r.totalAgua + ' L agua', color: '#22d3ee' }
+        { label: 'Usuarios & Stock Bajo', value: r.totalUsuarios + ' usu.', sub: r.productosStockBajo + ' productos con stock <= 5 u.', color: r.productosStockBajo > 0 ? '#fb7185' : '#34d399' },
+        { label: 'Papel Reciclado Web', value: Number(paperVal || 0).toFixed(1) + ' kg', sub: 'Visible en 02 / Impacto Real', color: '#22d3ee' }
       ];
       document.getElementById('kpi-container').innerHTML = kpis.map(function (k) {
         return '<div class="glass kpi-card">' +
@@ -1001,6 +1072,16 @@
           }).join('');
 
       var alertsHtml = [];
+      (d.pedidos || []).filter(function (o) {
+        return String(o.status || '').toLowerCase().indexOf('verificaci') !== -1;
+      }).slice(0, 5).forEach(function (o) {
+        alertsHtml.push(
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:14px; border:1px solid rgba(139,92,246,0.35); background:rgba(139,92,246,0.10);">' +
+            '<div><strong style="font-size:13px;">Pago Yape: ' + esc(o.orderId) + ' (S/ ' + Number(o.finalPaid || 0).toFixed(2) + ')</strong><p style="font-size:12px; color:var(--muted);">' + esc(o.payerName || o.buyer) + ' · Tel: ' + esc(o.payerPhone || '-') + '</p></div>' +
+            '<button type="button" class="btn btn-xs btn-amber" onclick="switchTab(\'pagos\')">Verificar</button>' +
+          '</div>'
+        );
+      });
       (d.productos || []).forEach(function (p) {
         if (p.active && p.stock <= 5) {
           alertsHtml.push(
@@ -1021,14 +1102,80 @@
       });
       document.getElementById('alerts-container').innerHTML = alertsHtml.length
         ? alertsHtml.join('')
-        : '<p style="color:var(--muted); font-size:13px;">Todo al día: sin alertas de stock bajo ni entregas pendientes.</p>';
+        : '<p style="color:var(--muted); font-size:13px;">Todo al día: sin pagos por verificar, stock bajo ni entregas pendientes.</p>';
+    }
+
+    function renderPagos(pedidos) {
+      var q = state.paymentSearch.trim().toLowerCase();
+      var pf = state.paymentFilter;
+      var yapeOrders = pedidos.filter(function (o) {
+        var st = String(o.status || '').toLowerCase();
+        var isYape = String(o.method || '').toLowerCase().indexOf('yape') !== -1 || st.indexOf('verificaci') !== -1 || Boolean(o.payerName || o.payerPhone);
+        if (!isYape) return false;
+        if (pf === 'pendientes' && st.indexOf('verificaci') === -1) return false;
+        if (!q) return true;
+        return (
+          String(o.orderId).toLowerCase().indexOf(q) !== -1 ||
+          String(o.buyer).toLowerCase().indexOf(q) !== -1 ||
+          String(o.email).toLowerCase().indexOf(q) !== -1 ||
+          String(o.payerName || '').toLowerCase().indexOf(q) !== -1 ||
+          String(o.payerPhone || '').toLowerCase().indexOf(q) !== -1
+        );
+      });
+
+      var grid = document.getElementById('payments-grid');
+      if (!yapeOrders.length) {
+        grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:34px; color:var(--muted); border:1px dashed var(--border); border-radius:16px;">' +
+          (pf === 'pendientes' ? 'No hay pagos Yape pendientes de verificación en este momento.' : 'No se encontraron pagos Yape con ese filtro.') +
+        '</div>';
+        return;
+      }
+
+      grid.innerHTML = yapeOrders.map(function (o) {
+        var stLower = String(o.status || '').toLowerCase();
+        var isPending = stLower.indexOf('verificaci') !== -1;
+        var isDomicilio = String(o.deliveryMode || '').toLowerCase().indexOf('domicilio') !== -1;
+        return '<div class="glass" style="padding:16px; border-radius:18px; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">' +
+          '<div>' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
+              '<span class="mono pill pill-emerald">' + esc(o.orderId) + '</span>' +
+              '<span class="pill ' + getOrderStatusBadgeClass(o.status) + '">' + esc(o.status) + '</span>' +
+            '</div>' +
+            '<div style="margin-top:10px; padding:10px 12px; border-radius:12px; background:rgba(16,185,129,0.09); border:1px solid rgba(16,185,129,0.25);">' +
+              '<div style="font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700;">Monto a confirmar en Yape</div>' +
+              '<div style="font-size:22px; font-weight:900; color:var(--emerald-bright);">S/ ' + Number(o.finalPaid || 0).toFixed(2) + '</div>' +
+              '<div style="font-size:12px; margin-top:4px;"><strong>Titular Yape:</strong> ' + esc(o.payerName || 'No registrado') + '</div>' +
+              '<div style="font-size:12px;"><strong>Teléfono:</strong> <span class="mono">' + esc(o.payerPhone || 'No registrado') + '</span></div>' +
+            '</div>' +
+            '<div style="margin-top:10px; font-size:12px; color:var(--muted); line-height:1.5;">' +
+              '<div><strong>Cuenta:</strong> ' + esc(o.buyer) + ' (' + esc(o.email) + ')</div>' +
+              '<div><strong>Entrega:</strong> ' + esc(o.deliveryMode) + ' — ' + esc(o.deliveryDetail) + '</div>' +
+              '<div><strong>Productos:</strong> ' + esc(o.productosResumen || '') + '</div>' +
+              '<div style="font-size:11px; margin-top:2px;">Fecha: ' + esc(o.date) + '</div>' +
+            '</div>' +
+          '</div>' +
+          (isPending
+            ? '<div style="display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--border); padding-top:10px;">' +
+                '<input id="pay-map-' + esc(o.orderId) + '" type="url" value="' + esc(o.trackingMapUrl || '') + '" placeholder="' + (isDomicilio ? 'Link Google Maps del reparto (opcional)' : 'Link mapa Google Maps (opcional)') + '" style="font-size:12px; padding:8px 10px;" />' +
+                '<div style="display:flex; gap:8px;">' +
+                  '<button type="button" class="btn btn-sm btn-primary" style="flex:1;" onclick="verifyPayment(\'' + esc(o.orderId) + '\', true)">✅ Sí pagó</button>' +
+                  '<button type="button" class="btn btn-sm btn-danger" onclick="verifyPayment(\'' + esc(o.orderId) + '\', false)">✕ No pagó</button>' +
+                '</div>' +
+              '</div>'
+            : '<div style="border-top:1px solid var(--border); padding-top:10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+                (o.trackingMapUrl ? '<a href="' + esc(o.trackingMapUrl) + '" target="_blank" rel="noopener noreferrer" class="btn btn-xs">🗺️ Ver Google Maps</a>' : '<span style="font-size:12px; color:var(--muted);">Verificación procesada</span>') +
+                '<button type="button" class="btn btn-xs" onclick="openOrderDetail(\'' + esc(o.orderId) + '\')">Detalle</button>' +
+              '</div>') +
+        '</div>';
+      }).join('');
     }
 
     function getOrderStatusBadgeClass(st) {
       var s = String(st || '').toLowerCase();
+      if (s.indexOf('rechaz') !== -1 || s.indexOf('cancel') !== -1) return 'pill-rose';
       if (s.indexOf('entregado') !== -1) return 'pill-emerald';
-      if (s.indexOf('cancel') !== -1) return 'pill-rose';
-      if (s.indexOf('listo') !== -1 || s.indexOf('camino') !== -1) return 'pill-cyan';
+      if (s.indexOf('verificaci') !== -1) return 'pill-amber';
+      if (s.indexOf('listo') !== -1 || s.indexOf('camino') !== -1 || s.indexOf('verificado') !== -1) return 'pill-cyan';
       return 'pill-amber';
     }
 
@@ -1037,7 +1184,8 @@
       var f = state.orderFilter;
       var list = pedidos.filter(function (o) {
         var st = String(o.status || '').toLowerCase();
-        if (f === 'pendientes' && (st.indexOf('entregado') !== -1 || st.indexOf('cancel') !== -1 || st.indexOf('listo') !== -1)) return false;
+        if (f === 'verificacion' && st.indexOf('verificaci') === -1) return false;
+        if (f === 'pendientes' && (st.indexOf('entregado') !== -1 || st.indexOf('cancel') !== -1 || st.indexOf('rechaz') !== -1 || st.indexOf('listo') !== -1)) return false;
         if (f === 'recojo' && st.indexOf('listo') === -1) return false;
         if (f === 'entregado' && st.indexOf('entregado') === -1) return false;
         if (!q) return true;
@@ -1045,6 +1193,8 @@
           String(o.orderId).toLowerCase().indexOf(q) !== -1 ||
           String(o.buyer).toLowerCase().indexOf(q) !== -1 ||
           String(o.email).toLowerCase().indexOf(q) !== -1 ||
+          String(o.payerName || '').toLowerCase().indexOf(q) !== -1 ||
+          String(o.payerPhone || '').toLowerCase().indexOf(q) !== -1 ||
           String(o.productosResumen || '').toLowerCase().indexOf(q) !== -1 ||
           String(o.deliveryDetail || '').toLowerCase().indexOf(q) !== -1
         );
@@ -1057,19 +1207,25 @@
       }
 
       tbody.innerHTML = list.map(function (o) {
-        var opts = ORDER_STATUSES.map(function (st) {
+        var hasCurrentStatus = ORDER_STATUSES.indexOf(o.status) !== -1;
+        var statusOptions = hasCurrentStatus ? ORDER_STATUSES : [o.status].concat(ORDER_STATUSES);
+        var opts = statusOptions.map(function (st) {
           return '<option value="' + esc(st) + '"' + (st === o.status ? ' selected' : '') + '>' + esc(st) + '</option>';
         }).join('');
+        var payerMeta = (o.payerName || o.payerPhone)
+          ? '<div style="font-size:11px; color:var(--emerald-bright); margin-top:2px;">Yape: ' + esc(o.payerName || '-') + ' · ' + esc(o.payerPhone || '-') + '</div>'
+          : '';
         return '<tr>' +
           '<td><span class="mono pill pill-emerald">' + esc(o.orderId) + '</span><div style="font-size:11px; color:var(--muted); margin-top:4px;">' + esc(o.date) + '</div></td>' +
           '<td><strong>' + esc(o.buyer) + '</strong><div style="font-size:12px; color:var(--muted);">' + esc(o.email) + '</div></td>' +
           '<td style="max-width:250px;">' + esc(o.productosResumen || (o.items || []).map(function (i) { return i.qty + 'x ' + i.name; }).join(', ')) + '</td>' +
-          '<td><strong>S/ ' + Number(o.finalPaid || 0).toFixed(2) + '</strong><div style="font-size:11px; color:var(--muted);">' + esc(o.method) + ' · -' + esc(o.pointsUsed) + ' Pts</div></td>' +
+          '<td><strong>S/ ' + Number(o.finalPaid || 0).toFixed(2) + '</strong><div style="font-size:11px; color:var(--muted);">' + esc(o.method) + ' · -' + esc(o.pointsUsed) + ' Pts</div>' + payerMeta + '</td>' +
           '<td style="max-width:210px;"><span class="pill pill-muted">' + esc(o.deliveryMode) + '</span><div style="font-size:11px; color:var(--muted); margin-top:4px;">' + esc(o.deliveryDetail) + '</div></td>' +
           '<td><span class="pill ' + getOrderStatusBadgeClass(o.status) + '">' + esc(o.status) + '</span></td>' +
           '<td>' +
-            '<div style="display:flex; flex-direction:column; gap:6px; min-width:170px;">' +
+            '<div style="display:flex; flex-direction:column; gap:6px; min-width:190px;">' +
               '<select id="ord-sel-' + esc(o.orderId) + '" style="padding:5px 8px; font-size:12px;">' + opts + '</select>' +
+              '<input id="ord-map-' + esc(o.orderId) + '" type="url" value="' + esc(o.trackingMapUrl || '') + '" placeholder="URL Google Maps (opcional)" style="padding:5px 8px; font-size:11px;" />' +
               '<div style="display:flex; gap:6px;">' +
                 '<button type="button" class="btn btn-xs btn-primary" style="flex:1;" onclick="saveOrderStatus(\'' + esc(o.orderId) + '\')">Guardar</button>' +
                 '<button type="button" class="btn btn-xs" onclick="openOrderDetail(\'' + esc(o.orderId) + '\')">Detalle</button>' +
@@ -1226,10 +1382,20 @@
     }
 
     function renderConfig(cfg) {
+      var resolvedPaperKg = (cfg.paperRecycledKg !== undefined && cfg.paperRecycledKg !== null)
+        ? cfg.paperRecycledKg
+        : ((state.dashboard && state.dashboard.resumen && state.dashboard.resumen.totalKilos !== undefined)
+          ? Number(state.dashboard.resumen.totalKilos)
+          : 29.2);
       document.getElementById('cfg-kicker').value = cfg.heroKicker || '';
       document.getElementById('cfg-announcement').value = cfg.heroAnnouncement || '';
-      document.getElementById('cfg-shipping').value = cfg.shippingCostSoles !== undefined ? cfg.shippingCostSoles : 3;
+      document.getElementById('cfg-paper-kg').value = resolvedPaperKg;
+      document.getElementById('cfg-shipping').value = cfg.shippingCostSoles !== undefined ? cfg.shippingCostSoles : 1.5;
       document.getElementById('cfg-yape').value = cfg.yapeNumber || '984 505 202';
+      document.getElementById('cfg-whatsapp').value = cfg.whatsappPhone || '51972213867';
+      document.getElementById('cfg-tiktok').value = cfg.socialTikTok || 'https://www.tiktok.com/@papelconproposito';
+      document.getElementById('cfg-instagram').value = cfg.socialInstagram || 'https://www.instagram.com/papelconproposito';
+      document.getElementById('cfg-facebook').value = cfg.socialFacebook || 'https://www.facebook.com/papelconproposito';
       document.getElementById('cfg-vercel-url').value = cfg.vercelUrl || 'https://papel-con-proposito.vercel.app';
 
       var stations = cfg.stations || [];
@@ -1266,10 +1432,57 @@
         .finally(function () { btn.disabled = false; });
     }
 
+    function saveQuickPaperKg() {
+      var inp = document.getElementById('quick-paper-kg');
+      var btn = document.getElementById('btn-save-quick-kg');
+      if (!inp || !state.dashboard) return;
+      var kgVal = Number(inp.value);
+      if (isNaN(kgVal) || kgVal < 0) {
+        showToast('Ingresa una cantidad válida de kg (0 o mayor).', true);
+        return;
+      }
+      var curCfg = JSON.parse(JSON.stringify((state.dashboard && state.dashboard.configWeb) || {}));
+      curCfg.paperRecycledKg = kgVal;
+      if (btn) btn.disabled = true;
+      runGas('adminGuardarConfig', state.token, curCfg)
+        .then(function (res) {
+          if (res && res.ok) {
+            state.dashboard = res.dashboard;
+            renderAll();
+            showToast('Papel reciclado visible actualizado a ' + kgVal + ' kg.');
+          } else {
+            showToast((res && res.error) || 'No se pudo actualizar los kg.', true);
+          }
+        })
+        .catch(function (err) { showToast(err.message, true); })
+        .finally(function () { if (btn) btn.disabled = false; });
+    }
+
+    function verifyPayment(orderId, aprobado) {
+      if (!aprobado && !confirm('¿Confirmas rechazar el pago de ' + orderId + '? Se cancelará el pedido y se devolverán los Eco-Puntos y stock.')) {
+        return;
+      }
+      var mapInp = document.getElementById('pay-map-' + orderId);
+      var mapUrl = mapInp ? mapInp.value.trim() : '';
+      runGas('adminVerificarPago', state.token, orderId, Boolean(aprobado), mapUrl)
+        .then(function (res) {
+          if (res && res.ok) {
+            state.dashboard = res.dashboard;
+            renderAll();
+            showToast(res.mensaje);
+          } else {
+            showToast((res && res.error) || 'No se pudo verificar el pago.', true);
+          }
+        })
+        .catch(function (err) { showToast(err.message, true); });
+    }
+
     function saveOrderStatus(orderId) {
       var sel = document.getElementById('ord-sel-' + orderId);
       if (!sel) return;
-      runGas('adminActualizarPedido', state.token, orderId, sel.value)
+      var mapInp = document.getElementById('ord-map-' + orderId);
+      var mapUrl = mapInp ? mapInp.value.trim() : undefined;
+      runGas('adminActualizarPedido', state.token, orderId, sel.value, mapUrl)
         .then(function (res) {
           if (res.ok) {
             state.dashboard = res.dashboard;
@@ -1297,11 +1510,20 @@
           }).join('')
         : '<div style="font-size:13px;">' + esc(order.productosResumen || 'Sin desglose JSON') + '</div>';
 
+      var payerBlock = (order.payerName || order.payerPhone)
+        ? '<br><strong>Titular Yape:</strong> ' + esc(order.payerName || '-') + ' · <strong>Tel:</strong> ' + esc(order.payerPhone || '-')
+        : '';
+      var mapBlock = order.trackingMapUrl
+        ? '<br><strong>Seguimiento Maps:</strong> <a href="' + esc(order.trackingMapUrl) + '" target="_blank" rel="noopener noreferrer" style="color:var(--emerald-bright); text-decoration:underline;">Abrir en Google Maps ↗</a>'
+        : '';
+
       document.getElementById('om-body').innerHTML =
         '<div style="font-size:13px; line-height:1.6;">' +
           '<strong>Comprador:</strong> ' + esc(order.buyer) + ' (' + esc(order.email) + ')<br>' +
           '<strong>Entrega:</strong> ' + esc(order.deliveryMode) + ' — ' + esc(order.deliveryDetail) + '<br>' +
           '<strong>Método de Pago:</strong> ' + esc(order.method) +
+          payerBlock +
+          mapBlock +
         '</div>' +
         '<div><label>Artículos</label><div style="display:flex; flex-direction:column; gap:6px;">' + itemsHtml + '</div></div>' +
         '<div class="glass" style="padding:12px; border-radius:14px; font-size:13px; display:flex; flex-direction:column; gap:4px;">' +
@@ -1475,6 +1697,19 @@
     });
 
     // Searches & Filters
+    document.getElementById('payment-search').addEventListener('input', function (e) {
+      state.paymentSearch = e.target.value;
+      renderPagos(state.dashboard.pedidos || []);
+    });
+    document.querySelectorAll('#payment-filters .chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#payment-filters .chip').forEach(function (c) { c.classList.remove('active'); });
+        btn.classList.add('active');
+        state.paymentFilter = btn.getAttribute('data-pfilter');
+        renderPagos(state.dashboard.pedidos || []);
+      });
+    });
+
     document.getElementById('order-search').addEventListener('input', function (e) {
       state.orderSearch = e.target.value;
       renderPedidos(state.dashboard.pedidos || []);
@@ -1632,8 +1867,13 @@
       var cfgPayload = {
         heroKicker: document.getElementById('cfg-kicker').value,
         heroAnnouncement: document.getElementById('cfg-announcement').value,
+        paperRecycledKg: Number(document.getElementById('cfg-paper-kg').value),
         shippingCostSoles: Number(document.getElementById('cfg-shipping').value),
         yapeNumber: document.getElementById('cfg-yape').value,
+        whatsappPhone: document.getElementById('cfg-whatsapp').value,
+        socialTikTok: document.getElementById('cfg-tiktok').value,
+        socialInstagram: document.getElementById('cfg-instagram').value,
+        socialFacebook: document.getElementById('cfg-facebook').value,
         vercelUrl: document.getElementById('cfg-vercel-url').value,
         stations: stationsCopy
       };

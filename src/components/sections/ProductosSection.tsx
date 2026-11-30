@@ -5,20 +5,25 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowDown,
+  ArrowLeft,
   ArrowRight,
   BadgeCheck,
   Building2,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
-  CreditCard,
   Droplets,
+  ExternalLink,
   Eye,
+  MapPin,
   Minus,
   PackageCheck,
+  Phone,
   Plus,
   Printer,
   Receipt,
+  RefreshCw,
   Search,
   ShoppingBag,
   ShoppingCart,
@@ -27,6 +32,7 @@ import {
   Sprout,
   Trash2,
   Truck,
+  User,
   Wallet,
   X,
 } from "lucide-react";
@@ -34,7 +40,7 @@ import { TiltedCard } from "@/components/motion/ReactBitsText";
 import { LiquidSurface } from "@/components/ui/LiquidSurface";
 import { useApp } from "@/context/AppContext";
 import { PRODUCT_CATEGORIES } from "@/data/catalog";
-import { PICKUP_POINTS } from "@/data/stations";
+import { CAMPUS_MAP_CONFIG, PICKUP_POINTS } from "@/data/stations";
 import {
   cn,
   computeDiscountSoles,
@@ -61,6 +67,7 @@ export function ProductosSection() {
     setLastOrderReceipt,
     orders,
     submitOrder,
+    refreshData,
     setActiveSection,
     setAuthTab,
     setIsAuthModalOpen,
@@ -76,6 +83,7 @@ export function ProductosSection() {
   const [detailQty, setDetailQty] = useState<number>(1);
 
   // Checkout state
+  const [checkoutStep, setCheckoutStep] = useState<"summary" | "payment">("summary");
   const [pointsUsed, setPointsUsed] = useState<number>(0);
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("recojo");
   const [selectedPickupCampus, setSelectedPickupCampus] = useState<string>(PICKUP_POINTS[0]);
@@ -83,7 +91,11 @@ export function ProductosSection() {
   const [deliveryReference, setDeliveryReference] = useState<string>("");
   const [deliveryPhone, setDeliveryPhone] = useState<string>("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("yape");
+  const [payerName, setPayerName] = useState<string>("");
+  const [payerPhone, setPayerPhone] = useState<string>("");
   const [isSubmittingOrder, setIsSubmittingOrder] = useState<boolean>(false);
+  const [isRefreshingOrders, setIsRefreshingOrders] = useState<boolean>(false);
+  const [expandedMapOrderId, setExpandedMapOrderId] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   // Close quick detail modal with Escape
@@ -176,10 +188,16 @@ export function ProductosSection() {
     setDetailQty(1);
   };
 
-  const handleConfirmOrder = async () => {
+  const handleContinueToPayment = () => {
     setCheckoutError(null);
     if (cart.length === 0) {
-      setCheckoutError("Agrega al menos un producto artesanal antes de confirmar.");
+      setCheckoutError("Agrega al menos un producto artesanal antes de continuar.");
+      return;
+    }
+    if (!currentUser) {
+      setAuthTab("login");
+      setIsAuthModalOpen(true);
+      showToast("Inicia sesión primero", "Accede a tu cuenta para continuar con tu pedido.", "warning");
       return;
     }
     if (deliveryMode === "envio") {
@@ -189,6 +207,36 @@ export function ProductosSection() {
       }
       if (deliveryPhone.trim() && deliveryPhone.trim().length < 7) {
         setCheckoutError("Verifica el número de celular para coordinación de entrega.");
+        return;
+      }
+    }
+
+    if (!payerName.trim() && currentUser.nombre) {
+      setPayerName(currentUser.nombre);
+    }
+    if (!payerPhone.trim() && deliveryPhone.trim()) {
+      setPayerPhone(deliveryPhone.trim());
+    }
+    setCheckoutStep("payment");
+  };
+
+  const handleConfirmOrder = async () => {
+    setCheckoutError(null);
+    if (cart.length === 0) {
+      setCheckoutError("Agrega al menos un producto artesanal antes de confirmar.");
+      return;
+    }
+    if (deliveryMode === "envio" && !deliveryAddress.trim()) {
+      setCheckoutError("Ingresa tu dirección en Cusco para programar el despacho.");
+      return;
+    }
+    if (paymentMethod === "yape") {
+      if (payerName.trim().length < 2) {
+        setCheckoutError("Ingresa el nombre completo de quien realiza el pago en Yape.");
+        return;
+      }
+      if (payerPhone.trim().replace(/\D/g, "").length < 7) {
+        setCheckoutError("Ingresa un número de teléfono válido del titular del Yape.");
         return;
       }
     }
@@ -203,14 +251,29 @@ export function ProductosSection() {
         deliveryPhone: deliveryPhone.trim(),
         selectedPickupCampus,
         paymentMethod,
+        payerName: paymentMethod === "yape" ? payerName.trim() : undefined,
+        payerPhone: paymentMethod === "yape" ? payerPhone.trim() : undefined,
       });
       if (!res.ok && res.error) {
         setCheckoutError(res.error);
       } else if (res.ok) {
         setPointsUsed(0);
+        setCheckoutStep("summary");
+        setPayerName("");
+        setPayerPhone("");
       }
     } finally {
       setIsSubmittingOrder(false);
+    }
+  };
+
+  const handleRefreshOrders = async () => {
+    if (isRefreshingOrders) return;
+    setIsRefreshingOrders(true);
+    try {
+      await refreshData();
+    } finally {
+      setIsRefreshingOrders(false);
     }
   };
 
@@ -558,12 +621,32 @@ export function ProductosSection() {
           >
             <div className="flex flex-col gap-4 border-b border-[var(--glass-border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
-                  <BadgeCheck className="h-7 w-7" />
+                <div
+                  className={cn(
+                    "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg",
+                    lastOrderReceipt.status === "Pendiente de Verificación de Pago"
+                      ? "bg-amber-500 shadow-amber-500/30"
+                      : "bg-emerald-500 shadow-emerald-500/30"
+                  )}
+                >
+                  {lastOrderReceipt.status === "Pendiente de Verificación de Pago" ? (
+                    <Clock className="h-7 w-7" />
+                  ) : (
+                    <BadgeCheck className="h-7 w-7" />
+                  )}
                 </div>
                 <div>
-                  <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-emerald-500">
-                    Pago Confirmado
+                  <span
+                    className={cn(
+                      "inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase",
+                      lastOrderReceipt.status === "Pendiente de Verificación de Pago"
+                        ? "bg-amber-500/20 text-amber-500"
+                        : "bg-emerald-500/20 text-emerald-500"
+                    )}
+                  >
+                    {lastOrderReceipt.status === "Pendiente de Verificación de Pago"
+                      ? "Pendiente de Verificación Yape"
+                      : lastOrderReceipt.status}
                   </span>
                   <h3 className="mt-1 text-xl font-black sm:text-2xl">
                     Orden {lastOrderReceipt.orderId}
@@ -672,7 +755,7 @@ export function ProductosSection() {
               </div>
             </div>
           </motion.div>
-        ) : (
+        ) : checkoutStep === "summary" ? (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* LEFT: Cart Items + Delivery Mode + Payment Method */}
             <div className="space-y-6 lg:col-span-7">
@@ -798,7 +881,7 @@ export function ProductosSection() {
                         🚴 Envío a Domicilio (+S/ {webConfig.shippingCostSoles.toFixed(2)})
                       </p>
                       <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                        Despacho eco-courier en Cusco ciudad / San Jerónimo / Wanchaq.
+                        Despacho local en Cusco (entre S/ 1.00 y S/ 2.00 según ruta).
                       </p>
                     </div>
                   </button>
@@ -879,18 +962,18 @@ export function ProductosSection() {
                 )}
               </div>
 
-              {/* 3. Payment Method */}
+              {/* 3. Payment Method (Solo Yape o En Campus) */}
               <div>
                 <h3 className="mb-3 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
                   <Wallet className="h-4 w-4 text-emerald-500" />
                   <span>3. Método de Pago</span>
                 </h3>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setPaymentMethod("yape")}
                     className={cn(
-                      "flex cursor-pointer items-center gap-2.5 rounded-2xl border p-3.5 text-left transition",
+                      "flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-left transition",
                       paymentMethod === "yape"
                         ? "border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/25"
                         : "border-[var(--glass-border)] hover:border-emerald-500/40"
@@ -899,7 +982,9 @@ export function ProductosSection() {
                     <Smartphone className="h-5 w-5 shrink-0 text-purple-500" />
                     <div>
                       <p className="text-xs font-extrabold">Yape / Plin</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">QR universitario</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        Escanea el QR y verifica tu pago
+                      </p>
                     </div>
                   </button>
 
@@ -907,7 +992,7 @@ export function ProductosSection() {
                     type="button"
                     onClick={() => setPaymentMethod("efectivo")}
                     className={cn(
-                      "flex cursor-pointer items-center gap-2.5 rounded-2xl border p-3.5 text-left transition",
+                      "flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-left transition",
                       paymentMethod === "efectivo"
                         ? "border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/25"
                         : "border-[var(--glass-border)] hover:border-emerald-500/40"
@@ -916,29 +1001,14 @@ export function ProductosSection() {
                     <Building2 className="h-5 w-5 shrink-0 text-emerald-500" />
                     <div>
                       <p className="text-xs font-extrabold">En Campus</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">Contra entrega</p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod("tarjeta")}
-                    className={cn(
-                      "flex cursor-pointer items-center gap-2.5 rounded-2xl border p-3.5 text-left transition",
-                      paymentMethod === "tarjeta"
-                        ? "border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/25"
-                        : "border-[var(--glass-border)] hover:border-emerald-500/40"
-                    )}
-                  >
-                    <CreditCard className="h-5 w-5 shrink-0 text-sky-500" />
-                    <div>
-                      <p className="text-xs font-extrabold">Tarjeta</p>
-                      <p className="text-[11px] text-[var(--text-muted)]">Débito / Crédito</p>
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        Recoge en UC Cusco (pago opcional QR)
+                      </p>
                     </div>
                   </button>
                 </div>
 
-                {/* Payment Method Interactive Preview */}
+                {/* Method Hint */}
                 <div
                   className={cn(
                     "mt-3 rounded-2xl border p-4 text-xs",
@@ -947,46 +1017,21 @@ export function ProductosSection() {
                       : "border-emerald-950/10 bg-white/60"
                   )}
                 >
-                  {paymentMethod === "yape" && (
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="space-y-1">
-                        <span className="inline-block rounded-full bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-purple-500">
-                          Vista Previa Pago Universitario (Demo)
-                        </span>
-                        <p className="text-sm font-extrabold">
-                          Yape / Plin: <span className="font-mono">{webConfig.yapeNumber || "984 505 202"}</span>
-                        </p>
-                        <p className="text-[var(--text-muted)]">
-                          Titular: <strong>Papel con Propósito · Equipo C505 UC Cusco</strong>
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2 rounded-xl border border-purple-500/30 bg-purple-500/10 px-3.5 py-2">
-                        <span className="font-mono text-xs font-bold text-purple-500">
-                          Monto: S/ {finalPaid.toFixed(2)}
-                        </span>
-                      </div>
+                  {paymentMethod === "yape" ? (
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="leading-relaxed text-[var(--text-muted)]">
+                        Al presionar <strong className="text-[var(--text-primary)]">Continuar con el pago</strong> verás nuestro QR oficial de Yape y podrás ingresar tus datos para validar tu transferencia.
+                      </p>
+                      <span className="shrink-0 rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-1.5 font-mono text-xs font-bold text-purple-500">
+                        Total: S/ {finalPaid.toFixed(2)}
+                      </span>
                     </div>
-                  )}
-
-                  {paymentMethod === "efectivo" && (
+                  ) : (
                     <p className="leading-relaxed text-[var(--text-muted)]">
                       <strong className="text-[var(--text-primary)]">
-                        Pago presencial en campus:
+                        Pago en Campus ({selectedPickupCampus}):
                       </strong>{" "}
-                      Presenta tu código de orden en el punto elegido ({selectedPickupCampus}) y
-                      cancela el saldo neto de <strong>S/ {finalPaid.toFixed(2)}</strong> al
-                      recibir tu producto.
-                    </p>
-                  )}
-
-                  {paymentMethod === "tarjeta" && (
-                    <p className="leading-relaxed text-[var(--text-muted)]">
-                      <strong className="text-[var(--text-primary)]">
-                        Pasarela de Tarjeta (Entorno Demo):
-                      </strong>{" "}
-                      Al confirmar el pedido se simula la autorización inmediata por{" "}
-                      <strong>S/ {finalPaid.toFixed(2)}</strong> y se descuenta tu canje de
-                      Eco-Puntos de forma segura.
+                      En el siguiente paso verás la ubicación exacta del campus en Google Maps y también el QR por si deseas adelantar tu pago (S/ {finalPaid.toFixed(2)}).
                     </p>
                   )}
                 </div>
@@ -1163,68 +1208,408 @@ export function ProductosSection() {
                   )}
                 </div>
 
-                {/* Confirm Button */}
+                {/* Continue to Payment Step Button */}
                 <div className="mt-6">
                   <button
                     type="button"
-                    onClick={handleConfirmOrder}
-                    disabled={cart.length === 0 || isSubmittingOrder}
+                    onClick={handleContinueToPayment}
+                    disabled={cart.length === 0}
                     className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-emerald-500/25 transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:text-base"
                   >
-                    <CheckCircle2 className="h-5 w-5" />
-                    <span>
-                      {isSubmittingOrder ? "Procesando Pedido..." : "Confirmar Pedido y Pagar"}
-                    </span>
+                    <span>Continuar con el pago</span>
+                    <ArrowRight className="h-5 w-5" />
                   </button>
                 </div>
               </div>
             </div>
           </div>
+        ) : null}
+
+        {/* Dedicated Step 2: Yape QR + Name/Phone Verification OR Campus Pickup QR + Google Maps */}
+        {!lastOrderReceipt && checkoutStep === "payment" && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="grid grid-cols-1 gap-8 lg:grid-cols-12"
+          >
+            {/* Left: Official Yape QR Card */}
+            <div className="lg:col-span-5">
+              <div
+                className={cn(
+                  "flex h-full flex-col items-center justify-between rounded-3xl border p-6 text-center",
+                  isPrisma
+                    ? "border-purple-400/30 bg-[#120b1d]/80"
+                    : "border-purple-500/25 bg-gradient-to-b from-purple-50/90 to-white/95"
+                )}
+              >
+                <div className="space-y-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/15 px-3 py-1 text-[11px] font-extrabold uppercase text-purple-500">
+                    <Smartphone className="h-3.5 w-3.5" />
+                    <span>
+                      {paymentMethod === "yape" ? "Pago Oficial Yape" : "Yape Opcional Adelantado"}
+                    </span>
+                  </span>
+                  <h3 className="text-xl font-black">
+                    {paymentMethod === "yape"
+                      ? "Escanea el QR y paga"
+                      : "Si quieres pagar, ya puedes ir pagando"}
+                  </h3>
+                  {paymentMethod === "efectivo" && (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Este paso es opcional si eliges pagar al recoger en el campus.
+                    </p>
+                  )}
+                </div>
+
+                <div className="my-5 rounded-3xl bg-white p-3 shadow-xl ring-1 ring-purple-500/20">
+                  <img
+                    src="/images/yape-qr.jpg"
+                    alt="Código QR oficial de Yape Papel con Propósito"
+                    className="h-60 w-60 rounded-2xl object-contain sm:h-64 sm:w-64"
+                  />
+                </div>
+
+                <div className="w-full space-y-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] p-4 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--text-muted)]">Número Yape</span>
+                    <span className="font-mono text-sm font-black text-purple-500">
+                      {webConfig.yapeNumber || "984 505 202"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--text-muted)]">Total exacto</span>
+                    <span className="text-lg font-black text-emerald-500">
+                      S/ {finalPaid.toFixed(2)}
+                    </span>
+                  </div>
+                  {effectivePointsUsed > 0 && (
+                    <p className="text-[11px] font-semibold text-amber-500">
+                      Incluye -{effectivePointsUsed} Eco-Puntos (-S/ {discountSoles.toFixed(2)})
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Yape Verification Inputs OR Campus Map + Confirm */}
+            <div className="lg:col-span-7">
+              <div
+                className={cn(
+                  "flex h-full flex-col justify-between rounded-3xl border p-6 sm:p-7",
+                  isPrisma
+                    ? "border-emerald-500/25 bg-[#08130f]/90"
+                    : "border-emerald-950/15 bg-white/85"
+                )}
+              >
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--glass-border)] pb-4">
+                    <div>
+                      <h3 className="text-xl font-extrabold">
+                        {paymentMethod === "yape"
+                          ? "Verificación de tu pago Yape"
+                          : "Ubicación para recoger en Campus UC"}
+                      </h3>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        {paymentMethod === "yape"
+                          ? "Ingresa el nombre y celular desde donde hiciste el Yape para que el administrador verifique y apruebe tu pedido."
+                          : "Acércate a la estación seleccionada con tu código de pedido."}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCheckoutError(null);
+                        setCheckoutStep("summary");
+                      }}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--glass-border)] px-3 py-1.5 text-xs font-bold hover:border-emerald-500"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <span>Volver</span>
+                    </button>
+                  </div>
+
+                  {paymentMethod === "yape" ? (
+                    <div className="space-y-4">
+                      <div>
+                        <label
+                          htmlFor="yape-payer-name"
+                          className="mb-1.5 block text-xs font-bold text-[var(--text-muted)]"
+                        >
+                          Nombre completo (como aparece en Yape) *
+                        </label>
+                        <div className="relative">
+                          <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                          <input
+                            id="yape-payer-name"
+                            type="text"
+                            value={payerName}
+                            onChange={(e) => setPayerName(e.target.value)}
+                            placeholder="Ej. Valeria Quispe Mendoza"
+                            className={cn(
+                              "w-full rounded-xl border border-[var(--glass-border)] py-2.5 pl-10 pr-3.5 text-sm outline-none focus:border-emerald-500",
+                              isPrisma ? "bg-[#0d1814] text-emerald-50" : "bg-white text-[#0f2419]"
+                            )}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="yape-payer-phone"
+                          className="mb-1.5 block text-xs font-bold text-[var(--text-muted)]"
+                        >
+                          Número de teléfono / celular del Yape *
+                        </label>
+                        <div className="relative">
+                          <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                          <input
+                            id="yape-payer-phone"
+                            type="tel"
+                            value={payerPhone}
+                            onChange={(e) => setPayerPhone(e.target.value)}
+                            placeholder="Ej. 984 123 456"
+                            className={cn(
+                              "w-full rounded-xl border border-[var(--glass-border)] py-2.5 pl-10 pr-3.5 text-sm outline-none focus:border-emerald-500",
+                              isPrisma ? "bg-[#0d1814] text-emerald-50" : "bg-white text-[#0f2419]"
+                            )}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed">
+                        <strong className="text-amber-500">Importante:</strong> Tu pedido quedará registrado como{" "}
+                        <strong>Pendiente de Verificación de Pago</strong> y aparecerá abajo en{" "}
+                        <strong>Mis Pedidos Pendientes</strong>. Apenas el administrador confirme tu Yape, tu pedido pasará a preparación/envío.
+                      </div>
+
+                      {deliveryMode === "envio" && (
+                        <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] p-4 text-xs space-y-1">
+                          <p className="font-extrabold text-emerald-500">
+                            Envío a Domicilio (+S/ {shippingCost.toFixed(2)})
+                          </p>
+                          <p className="text-[var(--text-muted)]">
+                            Destino: <strong className="text-[var(--text-primary)]">{deliveryAddress}</strong>
+                            {deliveryReference ? ` · Ref: ${deliveryReference}` : ""}
+                          </p>
+                          <p className="text-[var(--text-muted)]">
+                            Una vez confirmado, podrás seguir tu pedido en <strong>Google Maps</strong> desde la sección de pedidos pendientes.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-xs space-y-1.5">
+                        <p className="font-extrabold text-emerald-500">
+                          Punto de recojo seleccionado:
+                        </p>
+                        <p className="text-sm font-bold">{selectedPickupCampus}</p>
+                        <p className="text-[var(--text-muted)]">{CAMPUS_MAP_CONFIG.address}</p>
+                      </div>
+
+                      <div className="overflow-hidden rounded-2xl border border-[var(--glass-border)]">
+                        <iframe
+                          src={CAMPUS_MAP_CONFIG.embedUrl}
+                          title="Ubicación Universidad Continental Cusco en Google Maps"
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                          className="h-52 w-full border-0"
+                        />
+                      </div>
+
+                      <a
+                        href={CAMPUS_MAP_CONFIG.directionsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-extrabold text-emerald-500 transition hover:bg-emerald-500 hover:text-white"
+                      >
+                        <MapPin className="h-4 w-4" />
+                        <span>Abrir ubicación del Campus en Google Maps</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  )}
+
+                  {checkoutError && (
+                    <div className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs font-semibold text-rose-500">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{checkoutError}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCheckoutError(null);
+                      setCheckoutStep("summary");
+                    }}
+                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-[var(--glass-border)] px-5 py-3.5 text-sm font-bold transition hover:border-emerald-500"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>Atrás</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmOrder}
+                    disabled={isSubmittingOrder}
+                    className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-emerald-500/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="h-5 w-5" />
+                    <span>
+                      {isSubmittingOrder
+                        ? "Registrando..."
+                        : paymentMethod === "yape"
+                          ? "Confirmar envío de pago"
+                          : "Confirmar pedido en Campus"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
         )}
 
-        {/* Recent Orders History */}
+        {/* Mis Pedidos Pendientes & Seguimiento (Google Maps para Domicilio y Campus) */}
         <div className="mt-8 border-t border-[var(--glass-border)] pt-6">
-          <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
               <Receipt className="h-4 w-4 text-emerald-500" />
-              <span>Historial de Pedidos Recientes ({orders.length})</span>
+              <span>Mis Pedidos Pendientes &amp; Seguimiento ({orders.length})</span>
             </h3>
+            {currentUser && (
+              <button
+                type="button"
+                onClick={handleRefreshOrders}
+                disabled={isRefreshingOrders}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--glass-border)] px-3 py-1.5 text-xs font-bold transition hover:border-emerald-500 disabled:opacity-50"
+              >
+                <RefreshCw className={cn("h-3.5 w-3.5", isRefreshingOrders && "animate-spin")} />
+                <span>Actualizar estado</span>
+              </button>
+            )}
           </div>
 
           {orders.length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">
-              Tus pedidos confirmados aparecerán aquí con su código de seguimiento y descuento
-              aplicado.
+              Tus pedidos aparecerán aquí para verificar si tu pago fue aprobado y seguir tu entrega en Google Maps.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {orders.map((order) => (
-                <div
-                  key={order.orderId}
-                  className="apple-liquid-inset flex flex-col justify-between gap-2 rounded-2xl p-4 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-extrabold text-emerald-500">
-                      {order.orderId}
-                    </span>
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-bold text-emerald-500">
-                      {order.status}
-                    </span>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {orders.map((order) => {
+                const isPendingPay = order.status === "Pendiente de Verificación de Pago";
+                const isRejected = order.status === "Pago Rechazado";
+                const isHomeDelivery = order.deliveryMode === "Envío a Domicilio";
+                const mapDestinationQuery = encodeURIComponent(`${order.deliveryDetail || "Cusco"}, Cusco, Peru`);
+                const mapsDirectUrl =
+                  order.trackingMapUrl ||
+                  (isHomeDelivery
+                    ? `https://www.google.com/maps/dir/?api=1&origin=-13.55621,-71.85640&destination=${mapDestinationQuery}`
+                    : CAMPUS_MAP_CONFIG.directionsUrl);
+                const mapEmbedSrc = isHomeDelivery
+                  ? `https://maps.google.com/maps?q=${mapDestinationQuery}&z=15&ie=UTF8&iwloc=&output=embed`
+                  : CAMPUS_MAP_CONFIG.embedUrl;
+                const isMapExpanded = expandedMapOrderId === order.orderId;
+
+                return (
+                  <div
+                    key={order.orderId}
+                    className={cn(
+                      "apple-liquid-inset flex flex-col justify-between gap-3 rounded-2xl p-4 text-xs",
+                      isPendingPay && "border border-amber-500/40"
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-sm font-extrabold text-emerald-500">
+                        {order.orderId}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 font-bold",
+                          isRejected
+                            ? "bg-rose-500/15 text-rose-500"
+                            : isPendingPay
+                              ? "bg-amber-500/15 text-amber-500"
+                              : "bg-emerald-500/15 text-emerald-500"
+                        )}
+                      >
+                        {order.status}
+                      </span>
+                    </div>
+
+                    <p className="font-semibold">
+                      {order.items.map((it) => `${it.qty}× ${it.name}`).join(", ")}
+                    </p>
+
+                    {order.payerName && (
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        Titular Yape: <strong>{order.payerName}</strong>{" "}
+                        {order.payerPhone && `· Tel: ${order.payerPhone}`}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--text-muted)]">
+                      <span>
+                        {order.date} · {order.deliveryMode}
+                      </span>
+                      <span className="font-extrabold text-[var(--text-primary)]">
+                        Total: S/ {order.finalPaid.toFixed(2)}{" "}
+                        {order.pointsUsed > 0 && `(-${order.pointsUsed} Pts)`}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 border-t border-[var(--glass-border)] pt-2.5">
+                      {isHomeDelivery ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedMapOrderId(isMapExpanded ? null : order.orderId)
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3 py-1.5 font-bold text-emerald-500 transition hover:bg-emerald-500 hover:text-white"
+                          >
+                            <MapPin className="h-3.5 w-3.5" />
+                            <span>{isMapExpanded ? "Ocultar mapa" : "Ver mapa de mi pedido"}</span>
+                          </button>
+                          <a
+                            href={mapsDirectUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-xl border border-[var(--glass-border)] px-3 py-1.5 font-bold hover:border-emerald-500"
+                          >
+                            <span>Abrir en Google Maps</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </>
+                      ) : (
+                        <a
+                          href={CAMPUS_MAP_CONFIG.directionsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3 py-1.5 font-bold text-emerald-500 transition hover:bg-emerald-500 hover:text-white"
+                        >
+                          <MapPin className="h-3.5 w-3.5" />
+                          <span>Ver ubicación Campus en Google Maps</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+
+                    {isMapExpanded && (
+                      <div className="overflow-hidden rounded-xl border border-[var(--glass-border)]">
+                        <iframe
+                          src={mapEmbedSrc}
+                          title={`Seguimiento en Google Maps del pedido ${order.orderId}`}
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                          className="h-44 w-full border-0"
+                        />
+                      </div>
+                    )}
                   </div>
-                  <p className="font-semibold">
-                    {order.items.map((it) => `${it.qty}× ${it.name}`).join(", ")}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--text-muted)]">
-                    <span>
-                      {order.date} · {order.deliveryMode}
-                    </span>
-                    <span className="font-extrabold text-[var(--text-primary)]">
-                      Total: S/ {order.finalPaid.toFixed(2)}{" "}
-                      {order.pointsUsed > 0 && `(-${order.pointsUsed} Pts)`}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

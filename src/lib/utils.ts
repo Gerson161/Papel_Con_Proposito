@@ -19,7 +19,7 @@ export const LOCAL_DB_STORAGE_KEY = "papel_con_proposito_uc_v2_db";
 export const SOLES_PER_POINT = 0.005;
 export const MIN_REDEEM_POINTS = 100;
 export const POINTS_STEP = 50;
-export const SHIPPING_COST_SOLES = 3.0;
+export const SHIPPING_COST_SOLES = 1.5;
 export const MAX_DISCOUNT_RATIO = 0.5;
 
 export function getEcoPuntos(user: Partial<UserProfile> | null | undefined): number {
