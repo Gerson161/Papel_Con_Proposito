@@ -356,7 +356,7 @@ export function InicioSection() {
   };
 
   const scrollToImpact = () => {
-    const el = document.getElementById("banda-impacto");
+    const el = document.getElementById("banda-vitrina") ?? document.getElementById("banda-impacto");
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -601,17 +601,57 @@ export function InicioSection() {
       </div>
 
       {/* =================================================================== */}
-      {/* BANDA 2: BENTO IMPACTO + LABORATORIO DE GERMINACIÓN                 */}
+      {/* BANDA 2: CARRUSEL 3D CILÍNDRICO                                     */}
+      {/* =================================================================== */}
+      <section
+        id="banda-vitrina"
+        className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
+      >
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <span className="text-xs font-bold tracking-widest uppercase text-emerald-500">
+              02 / Vitrina 3D Interactiva
+            </span>
+            <h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
+              Colección Artesanal UC Cusco
+            </h2>
+            <p className="mt-2 max-w-xl text-sm text-[var(--text-muted)]">
+              Arrastra el cilindro 3D o usa la cápsula inferior para explorar nuestros {products.length} productos
+              y añadirlos al instante.
+            </p>
+          </div>
+
+          <Magnet>
+            <button
+              type="button"
+              onClick={() => setActiveSection("productos")}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 sm:text-sm"
+            >
+              <span>Explorar Catálogo Completo</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </Magnet>
+        </div>
+
+        <Carousel3DCylinder
+          products={products}
+          onAddToCart={(product) => addToCart(product, 1)}
+          onSelectProduct={() => setActiveSection("productos")}
+        />
+      </section>
+
+      {/* =================================================================== */}
+      {/* BANDA 3: BENTO IMPACTO + LABORATORIO DE GERMINACIÓN                 */}
       {/* =================================================================== */}
       <section
         id="banda-impacto"
         ref={bentoRef}
-        className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
+        className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-12 sm:px-6 sm:py-20 lg:px-8"
       >
         <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <span className="text-xs font-bold tracking-widest uppercase text-emerald-500">
-              02 / Impacto Real &amp; Ciencia Botánica
+              03 / Impacto Real &amp; Ciencia Botánica
             </span>
             <h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
               Métricas del Campus &amp; Laboratorio Vivo
@@ -817,43 +857,6 @@ export function InicioSection() {
             </div>
           </LiquidSurface>
         </div>
-      </section>
-
-      {/* =================================================================== */}
-      {/* BANDA 3: CARRUSEL 3D CILÍNDRICO                                     */}
-      {/* =================================================================== */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <span className="text-xs font-bold tracking-widest uppercase text-emerald-500">
-              03 / Vitrina 3D Interactiva
-            </span>
-            <h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
-              Colección Artesanal UC Cusco
-            </h2>
-            <p className="mt-2 max-w-xl text-sm text-[var(--text-muted)]">
-              Arrastra el cilindro 3D o usa la cápsula inferior para explorar nuestros {products.length} productos
-              y añadirlos al instante.
-            </p>
-          </div>
-
-          <Magnet>
-            <button
-              type="button"
-              onClick={() => setActiveSection("productos")}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-xs font-extrabold text-white shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 sm:text-sm"
-            >
-              <span>Explorar Catálogo Completo</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </Magnet>
-        </div>
-
-        <Carousel3DCylinder
-          products={products}
-          onAddToCart={(product) => addToCart(product, 1)}
-          onSelectProduct={() => setActiveSection("productos")}
-        />
       </section>
 
       {/* =================================================================== */}
