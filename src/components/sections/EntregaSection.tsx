@@ -3,8 +3,6 @@
 import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  CheckCircle2,
-  Clock,
   Compass,
   Droplets,
   ExternalLink,
@@ -16,7 +14,6 @@ import {
   Plus,
   QrCode,
   Scale,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
@@ -37,10 +34,7 @@ export function EntregaSection() {
   const {
     currentUser,
     atmosphere,
-    deliveries,
     registerPaperDelivery,
-    validateDeliveryTicket,
-    setActiveDeliveryVoucher,
     setAuthTab,
     setIsAuthModalOpen,
   } = useApp();
@@ -52,8 +46,6 @@ export function EntregaSection() {
   const [selectedStationId, setSelectedStationId] = useState<string>(CAMPUS_STATIONS[0].id);
   const [mapMode, setMapMode] = useState<"croquis" | "satelital">("croquis");
   const [isSubmittingTicket, setIsSubmittingTicket] = useState<boolean>(false);
-  const [validatingId, setValidatingId] = useState<string | null>(null);
-  const [ticketFilter, setTicketFilter] = useState<"todos" | "pendientes" | "validados">("todos");
 
   const selectedStation: CampusStation = useMemo(
     () => CAMPUS_STATIONS.find((s) => s.id === selectedStationId) ?? CAMPUS_STATIONS[0],
@@ -64,25 +56,6 @@ export function EntregaSection() {
   const puntos = useMemo(() => sheetsToPoints(hojas), [hojas]);
   const aguaLitros = useMemo(() => kgToWaterLiters(kilos), [kilos]);
   const solesEquiv = useMemo(() => pointsToSoles(puntos), [puntos]);
-
-  const pendingCount = useMemo(
-    () => deliveries.filter((d) => d.estado === "Pendiente de Validación en Recepción").length,
-    [deliveries]
-  );
-  const validatedCount = useMemo(
-    () => deliveries.filter((d) => d.estado === "Validado").length,
-    [deliveries]
-  );
-
-  const filteredDeliveries = useMemo(() => {
-    if (ticketFilter === "pendientes") {
-      return deliveries.filter((d) => d.estado === "Pendiente de Validación en Recepción");
-    }
-    if (ticketFilter === "validados") {
-      return deliveries.filter((d) => d.estado === "Validado");
-    }
-    return deliveries;
-  }, [deliveries, ticketFilter]);
 
   const handleSpotlightMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -101,16 +74,6 @@ export function EntregaSection() {
       });
     } finally {
       setIsSubmittingTicket(false);
-    }
-  };
-
-  const handleValidateTicket = async (idTicket: string) => {
-    if (validatingId) return;
-    setValidatingId(idTicket);
-    try {
-      await validateDeliveryTicket(idTicket);
-    } finally {
-      setValidatingId(null);
     }
   };
 
@@ -862,187 +825,6 @@ export function EntregaSection() {
             })}
           </div>
         </div>
-      </div>
-
-      {/* BOTTOM SECTION: Historial de Entregas & Validador de Recepción (Apple Liquid Glass) */}
-      <div className="mt-12">
-        <LiquidSurface
-          variant="panel"
-          borderRadius={28}
-          innerClassName="p-6 sm:p-8"
-        >
-          <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div>
-              <div className="mb-1.5 inline-flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-amber-500">
-                <ShieldCheck className="h-4 w-4" />
-                <span>Flujo de Validación en Campus</span>
-              </div>
-              <h2 className="text-xl font-extrabold sm:text-2xl">
-                Historial de Entregas &amp; Validador de Recepción (Demo)
-              </h2>
-              <p className="mt-1 text-sm text-[var(--text-muted)]">
-                Cada pase inicia en estado pendiente. Pulsa{" "}
-                <strong className="text-[var(--text-primary)]">
-                  &ldquo;Validar Pesaje en Recepción&rdquo;
-                </strong>{" "}
-                para simular al encargado acreditando los Eco-Puntos tras pesar las hojas.
-              </p>
-            </div>
-
-            {/* Ticket Status Filter Pills */}
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setTicketFilter("todos")}
-                className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-xs font-bold transition",
-                  ticketFilter === "todos"
-                    ? "border-emerald-500 bg-emerald-500 text-white"
-                    : "border-[var(--glass-border)] text-[var(--text-muted)]"
-                )}
-              >
-                Todos ({deliveries.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTicketFilter("pendientes")}
-                className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-xs font-bold transition",
-                  ticketFilter === "pendientes"
-                    ? "border-amber-500 bg-amber-500 text-white"
-                    : "border-[var(--glass-border)] text-[var(--text-muted)]"
-                )}
-              >
-                Pendientes ({pendingCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTicketFilter("validados")}
-                className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-xs font-bold transition",
-                  ticketFilter === "validados"
-                    ? "border-emerald-500 bg-emerald-500 text-white"
-                    : "border-[var(--glass-border)] text-[var(--text-muted)]"
-                )}
-              >
-                Validados ({validatedCount})
-              </button>
-            </div>
-          </div>
-
-          {filteredDeliveries.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[var(--glass-border)] p-8 text-center">
-              <QrCode className="mx-auto h-10 w-10 text-emerald-500/60" />
-              <p className="mt-3 text-sm font-semibold">
-                No hay entregas en esta vista todavía.
-              </p>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Usa la calculadora arriba para generar tu primer pase digital y QR.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3.5">
-              {filteredDeliveries.map((ticket) => {
-                const isPending = ticket.estado === "Pendiente de Validación en Recepción";
-                const isValidatingThis = validatingId === ticket.idTicket;
-
-                return (
-                  <div
-                    key={ticket.idTicket}
-                    className={cn(
-                      "flex flex-col gap-4 rounded-2xl border p-4 transition sm:p-5 lg:flex-row lg:items-center lg:justify-between",
-                      isPending
-                        ? "border-amber-500/35 bg-amber-500/5"
-                        : "border-[var(--glass-border)] bg-[var(--glass-bg)]"
-                    )}
-                  >
-                    <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-lg bg-emerald-500/15 px-2.5 py-0.5 font-mono text-xs font-extrabold text-emerald-500">
-                          {ticket.idTicket}
-                        </span>
-                        <span className="rounded-lg border border-[var(--glass-border)] px-2 py-0.5 font-mono text-xs font-bold">
-                          {ticket.codigoValidacion}
-                        </span>
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold",
-                            isPending
-                              ? "bg-amber-500/15 text-amber-500"
-                              : "bg-emerald-500/15 text-emerald-500"
-                          )}
-                        >
-                          {isPending ? (
-                            <Clock className="h-3.5 w-3.5" />
-                          ) : (
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                          )}
-                          {ticket.estado}
-                        </span>
-                        {ticket.confidencial && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold text-rose-500">
-                            <Lock className="h-3 w-3" />
-                            Confidencial
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="text-sm font-bold">
-                        {ticket.estudiante}{" "}
-                        <span className="font-normal text-[var(--text-muted)]">
-                          · {ticket.estacion}
-                        </span>
-                      </p>
-
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-muted)]">
-                        <span>{ticket.fecha}</span>
-                        <span>
-                          <strong className="text-[var(--text-primary)]">{ticket.hojas}</strong>{" "}
-                          hojas ({ticket.kilos.toFixed(2)} kg)
-                        </span>
-                        <span>
-                          <strong className="text-cyan-500">{ticket.agua} L</strong> agua
-                        </span>
-                        <span>
-                          <strong className="text-amber-500">
-                            +{ticket.puntosAcreditar} Eco-Puntos
-                          </strong>
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setActiveDeliveryVoucher(ticket)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--glass-border)] px-3.5 py-2 text-xs font-bold transition hover:border-emerald-500 hover:text-emerald-500"
-                      >
-                        <QrCode className="h-4 w-4" />
-                        <span>Ver Pase QR</span>
-                      </button>
-
-                      {isPending && (
-                        <button
-                          type="button"
-                          onClick={() => handleValidateTicket(ticket.idTicket)}
-                          disabled={isValidatingThis}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-white shadow-md shadow-amber-500/20 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          <ShieldCheck className="h-4 w-4" />
-                          <span>
-                            {isValidatingThis
-                              ? "Validando..."
-                              : "Validar Pesaje en Recepción"}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </LiquidSurface>
       </div>
     </section>
   );

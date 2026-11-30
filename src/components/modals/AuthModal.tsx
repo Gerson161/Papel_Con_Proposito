@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
-  ChevronDown,
   Eye,
   EyeOff,
   KeyRound,
@@ -19,40 +18,6 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { cn, validateCampusEmail, validateFullName } from "@/lib/utils";
-
-interface DemoAccount {
-  email: string;
-  name: string;
-  role: string;
-  points: number;
-}
-
-const DEMO_ACCOUNTS: DemoAccount[] = [
-  {
-    email: "heydi@continental.edu.pe",
-    name: "Heydi Ferrel",
-    role: "Estudiante",
-    points: 180,
-  },
-  {
-    email: "cquille@continental.edu.pe",
-    name: "Ing. Cyntia Quille",
-    role: "Docente",
-    points: 450,
-  },
-  {
-    email: "yherrera@continental.edu.pe",
-    name: "Yasir Herrera",
-    role: "Estudiante",
-    points: 90,
-  },
-  {
-    email: "gcurasi@continental.edu.pe",
-    name: "Gerson Curasi",
-    role: "Admin",
-    points: 870,
-  },
-];
 
 export function AuthModal() {
   const {
@@ -73,8 +38,6 @@ export function AuthModal() {
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [demoLoadingEmail, setDemoLoadingEmail] = useState<string | null>(null);
-  const [isDemoOpen, setIsDemoOpen] = useState(true);
 
   useEffect(() => {
     if (!isAuthModalOpen) return;
@@ -141,22 +104,6 @@ export function AuthModal() {
       }
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleQuickDemo = async (account: DemoAccount) => {
-    setError(null);
-    setAuthTab("login");
-    setEmail(account.email);
-    setPin("1234");
-    setDemoLoadingEmail(account.email);
-    try {
-      const res = await login(account.email, "1234");
-      if (!res.ok) {
-        setError(res.error || "No se pudo iniciar la sesión demo.");
-      }
-    } finally {
-      setDemoLoadingEmail(null);
     }
   };
 
@@ -433,92 +380,6 @@ export function AuthModal() {
                 )}
               </button>
             </form>
-
-            {/* Quick Demo Access (Sustentación) */}
-            <div
-              className={cn(
-                "mt-5 rounded-2xl border p-3",
-                isPrisma
-                  ? "border-emerald-400/20 bg-emerald-400/5"
-                  : "border-emerald-950/10 bg-emerald-500/5"
-              )}
-            >
-              <button
-                type="button"
-                onClick={() => setIsDemoOpen((v) => !v)}
-                className="flex w-full items-center justify-between text-left cursor-pointer"
-              >
-                <div>
-                  <p className="text-xs font-bold text-[var(--text-primary)]">
-                    Acceso Rápido Demo (Sustentación)
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    1 clic para probar perfiles UC Cusco · PIN:{" "}
-                    <span className="font-mono font-bold">1234</span>
-                  </p>
-                </div>
-                <ChevronDown
-                  className={cn(
-                    "h-4 w-4 text-[var(--text-muted)] transition-transform duration-200",
-                    isDemoOpen && "rotate-180"
-                  )}
-                />
-              </button>
-
-              <AnimatePresence initial={false}>
-                {isDemoOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                      {DEMO_ACCOUNTS.map((acc) => {
-                        const loading = demoLoadingEmail === acc.email;
-                        return (
-                          <button
-                            key={acc.email}
-                            type="button"
-                            disabled={Boolean(demoLoadingEmail)}
-                            onClick={() => handleQuickDemo(acc)}
-                            className={cn(
-                              "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-all cursor-pointer disabled:opacity-60",
-                              isPrisma
-                                ? "border-emerald-400/20 bg-black/35 hover:border-emerald-400/50 hover:bg-emerald-400/10"
-                                : "border-emerald-950/10 bg-white/85 hover:border-emerald-600/40 hover:bg-white"
-                            )}
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-bold text-[var(--text-primary)]">
-                                {acc.name}
-                              </p>
-                              <p className="truncate text-[10px] text-[var(--text-muted)]">
-                                {acc.role} · {acc.points} Pts
-                              </p>
-                            </div>
-                            {loading ? (
-                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-500" />
-                            ) : (
-                              <span
-                                className={cn(
-                                  "shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold",
-                                  isPrisma
-                                    ? "bg-emerald-400/15 text-emerald-300"
-                                    : "bg-emerald-500/15 text-emerald-800"
-                                )}
-                              >
-                                Entrar
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
           </motion.div>
         </div>
       )}
