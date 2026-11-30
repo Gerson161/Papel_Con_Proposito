@@ -1,0 +1,230 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-primary: #eef1f5;
+    --bg-secondary: #e5eaf0;
+    --text-primary: #0d1f16;
+    --text-muted: #425a4d;
+    --accent-emerald: #10b981;
+    --accent-amber: #d97706;
+    --glass-bg: rgba(255, 255, 255, 0.44);
+    --glass-border: rgba(255, 255, 255, 0.78);
+    --glass-inner-rim: rgba(255, 255, 255, 0.94);
+    --glass-bottom-rim: rgba(255, 255, 255, 0.45);
+    --glass-shadow: 0 22px 52px -18px rgba(15, 36, 25, 0.18);
+    --grid-line: rgba(16, 36, 25, 0.055);
+  }
+
+  html[data-atmosphere="prisma"] {
+    --bg-primary: #060908;
+    --bg-secondary: #0b1411;
+    --text-primary: #ecfdf5;
+    --text-muted: #9ac2b0;
+    --accent-emerald: #34d399;
+    --accent-amber: #fbbf24;
+    --glass-bg: rgba(16, 28, 24, 0.48);
+    --glass-border: rgba(255, 255, 255, 0.24);
+    --glass-inner-rim: rgba(255, 255, 255, 0.36);
+    --glass-bottom-rim: rgba(110, 231, 183, 0.2);
+    --glass-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.72);
+    --grid-line: rgba(52, 211, 153, 0.07);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    transition: background-color 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.45s ease;
+  }
+}
+
+/* Architectural subtle background grid (inspired by Image 4) */
+.editorial-grid-bg {
+  background-image: linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+/* QuickLiquid Host Helpers: keep host transparent so live SVG refraction samples cleanly */
+.apple-liquid-host {
+  position: relative;
+}
+.apple-liquid-host > .ql-content {
+  width: 100%;
+  height: 100%;
+}
+
+/* Pre-hydration / fallback crisp Apple Liquid Glass optical border cues */
+.apple-liquid-capsule-fallback,
+.apple-liquid-panel-fallback {
+  box-shadow:
+    inset 0 1.5px 1px var(--glass-inner-rim),
+    inset 0 -1px 1.5px var(--glass-bottom-rim),
+    var(--glass-shadow);
+}
+
+/* Apple iOS 26 / WWDC25 Liquid Glass CSS Surfaces (for nested pills, tilting cards & dense grids) */
+.frosted-capsule,
+.apple-liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.26) 52%,
+    rgba(255, 255, 255, 0.44) 100%
+  );
+  backdrop-filter: blur(26px) saturate(195%);
+  -webkit-backdrop-filter: blur(26px) saturate(195%);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.45),
+    inset 1px 0 1px rgba(255, 255, 255, 0.55),
+    0 22px 50px -16px rgba(15, 36, 25, 0.16);
+}
+
+html[data-atmosphere="prisma"] .frosted-capsule,
+html[data-atmosphere="prisma"] .apple-liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(12, 24, 19, 0.54) 55%,
+    rgba(52, 211, 153, 0.1) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -1.5px 2px rgba(52, 211, 153, 0.16),
+    inset 1px 0 1px rgba(255, 255, 255, 0.14),
+    0 24px 55px -16px rgba(0, 0, 0, 0.72);
+}
+
+/* Active Water-Droplet Optical Lens (inspired by Vitrio Apple Liquid Glass pill in Image 3) */
+.apple-liquid-lens {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.32) 48%,
+    rgba(236, 253, 245, 0.58) 100%
+  );
+  backdrop-filter: blur(14px) saturate(210%);
+  -webkit-backdrop-filter: blur(14px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 1),
+    inset 0 -2px 3px rgba(16, 185, 129, 0.18),
+    inset 2px 0 2px rgba(255, 255, 255, 0.65),
+    0 6px 18px -4px rgba(15, 36, 25, 0.14);
+}
+
+html[data-atmosphere="prisma"] .apple-liquid-lens {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(16, 185, 129, 0.18) 55%,
+    rgba(255, 255, 255, 0.14) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.44);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.48),
+    inset 0 -1.5px 2px rgba(52, 211, 153, 0.32),
+    0 8px 22px -6px rgba(0, 0, 0, 0.65);
+}
+
+/* Recessed Liquid Glass Sub-Pill (buttons inside widgets, Image 2 style) */
+.apple-liquid-inset {
+  background: rgba(255, 255, 255, 0.38);
+  backdrop-filter: blur(14px) saturate(175%);
+  -webkit-backdrop-filter: blur(14px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -1px 1px rgba(15, 36, 25, 0.05);
+}
+
+html[data-atmosphere="prisma"] .apple-liquid-inset {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.2),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.35);
+}
+
+/* Vengeance Spotlight Card Border */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(16, 185, 129, 0.16),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* Orbital circular text animation (inspired by Image 4) */
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-orbital {
+  animation: slowSpin 26s linear infinite;
+}
+
+/* Marquee / Kinetic ribbon */
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marqueeScroll 28s linear infinite;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.65);
+}
