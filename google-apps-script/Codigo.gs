@@ -1,38 +1,163 @@
 // ============================================================================
 // MOTOR DE BASE DE DATOS Y API - PAPEL CON PROPÓSITO (UNIVERSIDAD CONTINENTAL CUSCO)
-// GRUPO C505 - ARQUITECTURA SENIOR CON CONTROL DE CONCURRENCIA Y VALIDACIÓN QR
+// GRUPO C505 - VERSIÓN FINAL PRODUCCIÓN (COMPATIBLE CON HOJAS V1 Y V2 EN VERCEL)
 // ============================================================================
 
-function inicializarBaseDeDatos() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+/**
+ * Agrega el menú administrativo dentro de Google Sheets para el creador/recepción.
+ */
+function onOpen() {
+  try {
+    SpreadsheetApp.getUi()
+      .createMenu('🌿 Papel con Propósito')
+      .addItem('🔧 Actualizar estructura v2 (sin borrar datos)', 'menuActualizarEstructuraV2')
+      .addSeparator()
+      .addItem('🪙 Sumar / Ajustar Eco-Puntos a usuario', 'menuSumarPuntos')
+      .addItem('✅ Validar Ticket QR de entrega', 'menuValidarTicket')
+      .addItem('📦 Cambiar estado de Pedido', 'menuActualizarPedido')
+      .addToUi();
+  } catch (e) {
+    // Ignorar si se ejecuta fuera del contexto UI de Sheets
+  }
+}
 
+function menuActualizarEstructuraV2() {
+  inicializarBaseDeDatos();
+  SpreadsheetApp.getUi().alert(
+    'Estructura actualizada',
+    'Las pestañas Usuarios, Historial_Entregas y Pedidos_Canjes (incluyendo Detalle_JSON) están listas para la versión final.',
+    SpreadsheetApp.getUi().ButtonSet.OK
+  );
+}
+
+function menuSumarPuntos() {
+  var ui = SpreadsheetApp.getUi();
+  var respEmail = ui.prompt(
+    'Sumar o ajustar Eco-Puntos',
+    'Ingresa el correo del usuario (@continental.edu.pe o @gmail.com):',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (respEmail.getSelectedButton() !== ui.Button.OK) return;
+
+  var correo = String(respEmail.getResponseText() || '').trim().toLowerCase();
+  if (!correo) return;
+
+  var respPts = ui.prompt(
+    'Cantidad de Eco-Puntos',
+    'Ingresa los puntos a sumar (ej. 100) o restar (ej. -50) para ' + correo + ':',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (respPts.getSelectedButton() !== ui.Button.OK) return;
+
+  var delta = Number(respPts.getResponseText());
+  var res = sumarPuntosUsuarioInterno(correo, delta);
+  ui.alert(res.ok ? 'Saldo actualizado' : 'Error', res.ok ? res.mensaje : res.error, ui.ButtonSet.OK);
+}
+
+function menuValidarTicket() {
+  var ui = SpreadsheetApp.getUi();
+  var respTicket = ui.prompt(
+    'Validar entrega de papel en recepción',
+    'Ingresa el ID de Ticket (TICKET-...) o Código QR (UC-...):',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (respTicket.getSelectedButton() !== ui.Button.OK) return;
+
+  var ticketId = String(respTicket.getResponseText() || '').trim();
+  if (!ticketId) return;
+
+  var respKilos = ui.prompt(
+    'Peso real en balanza (opcional)',
+    'Si pesaste un monto distinto en kg (ej. 1.5), escríbelo. Déjalo vacío para usar el estimado del ticket:',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (respKilos.getSelectedButton() !== ui.Button.OK) return;
+
+  var rawKg = String(respKilos.getResponseText() || '').trim();
+  var kilosReales = rawKg ? Number(rawKg) : undefined;
+  var res = validarEntregaRecepcion(ticketId, kilosReales);
+  ui.alert(res.ok ? 'Entrega validada' : 'Error', res.ok ? res.mensaje : res.error, ui.ButtonSet.OK);
+}
+
+function menuActualizarPedido() {
+  var ui = SpreadsheetApp.getUi();
+  var respPedido = ui.prompt(
+    'Actualizar estado de pedido',
+    'Ingresa el ID del pedido (ej. PED-12345):',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (respPedido.getSelectedButton() !== ui.Button.OK) return;
+
+  var idPedido = String(respPedido.getResponseText() || '').trim();
+  if (!idPedido) return;
+
+  var respEstado = ui.prompt(
+    'Nuevo estado para ' + idPedido,
+    'Ejemplo: En preparación · Listo para recojo en Campus · En camino · Entregado',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (respEstado.getSelectedButton() !== ui.Button.OK) return;
+
+  var nuevoEstado = String(respEstado.getResponseText() || '').trim();
+  var res = actualizarEstadoPedidoInterno(idPedido, nuevoEstado);
+  ui.alert(res.ok ? 'Pedido actualizado' : 'Error', res.ok ? res.mensaje : res.error, ui.ButtonSet.OK);
+}
+
+// ----------------------------------------------------------------------------
+// INICIALIZACIÓN Y MIGRACIÓN AUTOMÁTICA V1 -> V2 (NO BORRA DATOS EXISTENTES)
+// ----------------------------------------------------------------------------
+
+function asegurarEsquemaV2(ss) {
   // 1. Tabla: Usuarios
   var shUsuarios = ss.getSheetByName('Usuarios');
   if (!shUsuarios) {
     shUsuarios = ss.insertSheet('Usuarios');
-    shUsuarios.appendRow(['Correo', 'PIN', 'Nombre', 'Rol', 'EcoPuntos', 'Kilos_Reciclados', 'Agua_Ahorrada_L', 'Facultad', 'Fecha_Registro']);
-    // Usuarios iniciales del proyecto
-    shUsuarios.appendRow(['heydi@continental.edu.pe', '1234', 'Heydi Ferrel', 'Estudiante', 180, 2.5, 30, 'Ingeniería de Sistemas e Informática', new Date()]);
-    shUsuarios.appendRow(['cquille@continental.edu.pe', '1234', 'Ing. Cyntia Quille', 'Docente', 450, 12, 144, 'Coordinación de Ingeniería', new Date()]);
-    shUsuarios.appendRow(['yherrera@continental.edu.pe', '1234', 'Yasir Herrera', 'Estudiante', 90, 1.2, 14.4, 'Ciencias de la Empresa', new Date()]);
-    shUsuarios.appendRow(['gcurasi@continental.edu.pe', '1234', 'Gerson Curasi', 'Admin', 870, 13.5, 162, 'Equipo Fundador C505', new Date()]);
+    shUsuarios.appendRow([
+      'Correo', 'PIN', 'Nombre', 'Rol', 'EcoPuntos',
+      'Kilos_Reciclados', 'Agua_Ahorrada_L', 'Facultad', 'Fecha_Registro'
+    ]);
+    shUsuarios.appendRow([
+      'gcurasi@continental.edu.pe', '1234', 'Gerson Curasi', 'Admin',
+      870, 13.5, 162, 'Equipo Fundador C505', new Date()
+    ]);
+  } else {
+    if (shUsuarios.getLastColumn() < 8) {
+      shUsuarios.getRange(1, 8).setValue('Facultad');
+    }
+    if (shUsuarios.getLastColumn() < 9) {
+      shUsuarios.getRange(1, 9).setValue('Fecha_Registro');
+    }
   }
 
   // 2. Tabla: Historial_Entregas
   var shEntregas = ss.getSheetByName('Historial_Entregas');
   if (!shEntregas) {
     shEntregas = ss.insertSheet('Historial_Entregas');
-    shEntregas.appendRow(['ID_Entrega', 'Fecha', 'Correo', 'Nombre', 'Punto_Acopio', 'Hojas', 'Kilos', 'Puntos_Ganados', 'Confidencial', 'Estado', 'Codigo_Validacion']);
-    shEntregas.appendRow(['ENT-101', new Date(), 'heydi@continental.edu.pe', 'Heydi Ferrel', 'Eco-Estación 01 · Biblioteca Central', 200, 1.0, 100, 'No', 'Validado', 'UC-DEMO1']);
-    shEntregas.appendRow(['ENT-102', new Date(), 'cquille@continental.edu.pe', 'Ing. Cyntia Quille', 'Eco-Estación 02 · Pabellón de Ingeniería', 600, 3.0, 300, 'No', 'Validado', 'UC-DEMO2']);
+    shEntregas.appendRow([
+      'ID_Entrega', 'Fecha', 'Correo', 'Nombre', 'Punto_Acopio',
+      'Hojas', 'Kilos', 'Puntos_Ganados', 'Confidencial', 'Estado', 'Codigo_Validacion'
+    ]);
   }
 
-  // 3. Tabla: Pedidos_Canjes
+  // 3. Tabla: Pedidos_Canjes (añade Detalle_JSON en columna L si viene de la v1)
   var shPedidos = ss.getSheetByName('Pedidos_Canjes');
   if (!shPedidos) {
     shPedidos = ss.insertSheet('Pedidos_Canjes');
-    shPedidos.appendRow(['ID_Pedido', 'Fecha', 'Correo', 'Nombre', 'Productos', 'Puntos_Usados', 'Monto_Soles', 'Metodo_Pago', 'Metodo_Entrega', 'Direccion_Envio', 'Estado', 'Detalle_JSON']);
+    shPedidos.appendRow([
+      'ID_Pedido', 'Fecha', 'Correo', 'Nombre', 'Productos',
+      'Puntos_Usados', 'Monto_Soles', 'Metodo_Pago', 'Metodo_Entrega',
+      'Direccion_Envio', 'Estado', 'Detalle_JSON'
+    ]);
+  } else if (shPedidos.getLastColumn() < 12) {
+    shPedidos.getRange(1, 12).setValue('Detalle_JSON');
   }
+
+  return { shUsuarios: shUsuarios, shEntregas: shEntregas, shPedidos: shPedidos };
+}
+
+function inicializarBaseDeDatos() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  asegurarEsquemaV2(ss);
 }
 
 // ----------------------------------------------------------------------------
@@ -73,18 +198,23 @@ function construirUsuarioDesdeFila(row) {
   };
 }
 
-// Sirve la aplicación web en Google Sites o pestaña independiente / REST GET
+// ----------------------------------------------------------------------------
+// PUNTOS DE ENTRADA WEB / API REST DESDE VERCEL NEXT.JS
+// ----------------------------------------------------------------------------
+
 function doGet(e) {
   if (e && e.parameter && e.parameter.action) {
     return procesarPeticionAPI(e.parameter);
   }
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Papel con Propósito | Universidad Continental Cusco')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1');
+  return ContentService.createTextOutput(
+    JSON.stringify({
+      ok: true,
+      servicio: 'Papel con Propósito API v2 · UC Cusco',
+      estado: 'En línea'
+    })
+  ).setMimeType(ContentService.MimeType.JSON);
 }
 
-// Recibe peticiones POST desde la interfaz web / Next.js API Proxy
 function doPost(e) {
   try {
     var params = {};
@@ -98,6 +228,14 @@ function doPost(e) {
     return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
+}
+
+function validarAdminSecret(params) {
+  var configured = PropertiesService.getScriptProperties().getProperty('ADMIN_SECRET');
+  if (!configured || !String(configured).trim()) {
+    return false;
+  }
+  return String(params && params.adminSecret || '').trim() === String(configured).trim();
 }
 
 function procesarPeticionAPI(params) {
@@ -122,6 +260,18 @@ function procesarPeticionAPI(params) {
       resultado = obtenerEntregas(params.correo);
     } else if (action === 'obtenerPedidos' || action === 'misPedidos') {
       resultado = obtenerPedidos(params.correo);
+    } else if (action === 'sumarPuntosUsuario') {
+      if (!validarAdminSecret(params)) {
+        resultado = { ok: false, error: 'Se requiere ADMIN_SECRET en Script Properties.' };
+      } else {
+        resultado = sumarPuntosUsuarioInterno(params.correo, Number(params.deltaPuntos || params.puntos || 0));
+      }
+    } else if (action === 'actualizarEstadoPedido') {
+      if (!validarAdminSecret(params)) {
+        resultado = { ok: false, error: 'Se requiere ADMIN_SECRET en Script Properties.' };
+      } else {
+        resultado = actualizarEstadoPedidoInterno(params.idPedido, params.estado);
+      }
     }
   } catch (err) {
     resultado = { ok: false, error: err.toString() };
@@ -136,22 +286,22 @@ function procesarPeticionAPI(params) {
 
 function iniciarSesion(correo, pin) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName('Usuarios');
-  if (!sh) {
-    inicializarBaseDeDatos();
-    sh = ss.getSheetByName('Usuarios');
-  }
+  var sheets = asegurarEsquemaV2(ss);
+  var sh = sheets.shUsuarios;
 
   var data = sh.getDataRange().getValues();
   correo = String(correo || '').trim().toLowerCase();
   pin = String(pin || '').trim();
 
+  if (!pin) {
+    return { ok: false, error: 'Ingresa tu contraseña o PIN.' };
+  }
+
   for (var i = 1; i < data.length; i++) {
     var emailFila = String(data[i][0]).trim().toLowerCase();
     if (emailFila === correo) {
-      var pinGuardado = String(data[i][1]).trim();
-      // Validar PIN (permite ingreso si coincide, o pin maestro 1234 de demo)
-      if (!pinGuardado || pinGuardado === pin || pin === '1234') {
+      var pinGuardado = String(data[i][1] !== undefined && data[i][1] !== null ? data[i][1] : '').trim();
+      if (!pinGuardado || pinGuardado === pin) {
         return {
           ok: true,
           usuario: construirUsuarioDesdeFila(data[i])
@@ -170,23 +320,18 @@ function registrarUsuario(datos) {
   lock.waitLock(10000);
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sh = ss.getSheetByName('Usuarios');
-    if (!sh) {
-      inicializarBaseDeDatos();
-      sh = ss.getSheetByName('Usuarios');
-    }
+    var sheets = asegurarEsquemaV2(ss);
+    var sh = sheets.shUsuarios;
 
     var correo = String(datos.correo || '').trim().toLowerCase();
     if (!correo) {
       return { ok: false, error: 'El correo electrónico es obligatorio.' };
     }
 
-    // Validación estricta: debe terminar en @gmail.com o @continental.edu.pe
     if (!esCorreoPermitido(correo)) {
       return { ok: false, error: 'El correo debe terminar en @continental.edu.pe o @gmail.com' };
     }
 
-    // Validación estricta de NOMBRE: SOLO TEXTO (letras y espacios, sin números ni símbolos)
     var nombre = String(datos.nombre || '').trim();
     if (!nombre) {
       return { ok: false, error: 'Por favor ingresa tu nombre y apellidos.' };
@@ -211,7 +356,6 @@ function registrarUsuario(datos) {
     var rol = 'Usuario';
     var puntosBienvenida = 50;
 
-    // Agregar nueva fila a la hoja Usuarios
     sh.appendRow([
       correo,
       pin,
@@ -220,7 +364,7 @@ function registrarUsuario(datos) {
       puntosBienvenida,
       0,
       0,
-      '',
+      String(datos.facultad || '').trim(),
       new Date()
     ]);
 
@@ -234,7 +378,8 @@ function registrarUsuario(datos) {
         ecoPuntos: puntosBienvenida,
         ecoPoints: puntosBienvenida,
         kilos: 0,
-        agua: 0
+        agua: 0,
+        facultad: String(datos.facultad || '').trim()
       }
     };
   } finally {
@@ -244,11 +389,8 @@ function registrarUsuario(datos) {
 
 function obtenerUsuarioActual(correo) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName('Usuarios');
-  if (!sh) {
-    inicializarBaseDeDatos();
-    sh = ss.getSheetByName('Usuarios');
-  }
+  var sheets = asegurarEsquemaV2(ss);
+  var sh = sheets.shUsuarios;
 
   var data = sh.getDataRange().getValues();
   correo = String(correo || '').trim().toLowerCase();
@@ -264,8 +406,47 @@ function obtenerUsuarioActual(correo) {
   return { ok: false, error: 'Usuario no encontrado' };
 }
 
+function sumarPuntosUsuarioInterno(correo, deltaPuntos) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var cleanCorreo = String(correo || '').trim().toLowerCase();
+    var delta = Math.round(Number(deltaPuntos));
+    if (!cleanCorreo || !esCorreoPermitido(cleanCorreo)) {
+      return { ok: false, error: 'Correo inválido.' };
+    }
+    if (!isFinite(delta) || delta === 0) {
+      return { ok: false, error: 'Ingresa un número de puntos distinto de 0.' };
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheets = asegurarEsquemaV2(ss);
+    var shU = sheets.shUsuarios;
+    var uData = shU.getDataRange().getValues();
+
+    for (var i = 1; i < uData.length; i++) {
+      if (String(uData[i][0]).trim().toLowerCase() === cleanCorreo) {
+        var saldoActual = Number(uData[i][4]) || 0;
+        var nuevoSaldo = Math.max(0, saldoActual + delta);
+        shU.getRange(i + 1, 5).setValue(nuevoSaldo);
+        var updatedRow = uData[i].slice();
+        updatedRow[4] = nuevoSaldo;
+        return {
+          ok: true,
+          nuevoSaldo: nuevoSaldo,
+          usuario: construirUsuarioDesdeFila(updatedRow),
+          mensaje: 'Saldo de ' + cleanCorreo + ' actualizado: ' + saldoActual + ' -> ' + nuevoSaldo + ' Eco-Puntos.'
+        };
+      }
+    }
+    return { ok: false, error: 'Usuario no encontrado en la pestaña Usuarios.' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // ----------------------------------------------------------------------------
-// SISTEMA DE PASES Y VALIDACIÓN DE ENTREGA EN RECEPCIÓN (NO ACREDITA AL INSTANTE)
+// SISTEMA DE PASES Y VALIDACIÓN DE ENTREGA EN RECEPCIÓN
 // REGLA: 200 HOJAS = 1 KG | 1 KG DE PAPEL = 100 ECO-PUNTOS | 12 L AGUA/KG
 // ----------------------------------------------------------------------------
 
@@ -274,11 +455,8 @@ function registrarPaseEntrega(datos) {
   lock.waitLock(10000);
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var shE = ss.getSheetByName('Historial_Entregas');
-    if (!shE) {
-      inicializarBaseDeDatos();
-      shE = ss.getSheetByName('Historial_Entregas');
-    }
+    var sheets = asegurarEsquemaV2(ss);
+    var shE = sheets.shEntregas;
 
     var correo = String(datos.correo || '').trim().toLowerCase();
     if (!esCorreoPermitido(correo)) {
@@ -290,9 +468,7 @@ function registrarPaseEntrega(datos) {
       return { ok: false, error: 'Ingresa una cantidad válida de hojas (mínimo 1).' };
     }
 
-    // 200 hojas equivalen a 1 kg de papel reciclado
     var kilos = +(hojas * 0.005).toFixed(2);
-    // REGLA: 1 KG = 100 ECO-PUNTOS
     var puntosCalculados = Math.max(10, Math.round(kilos * 100));
     var aguaAhorrada = +(kilos * 12).toFixed(1);
     var esConfidencial = parseBooleanParam(datos.confidencial);
@@ -303,7 +479,6 @@ function registrarPaseEntrega(datos) {
     var estacion = String(datos.puntoAcopio || 'Eco-Estación 01 · Biblioteca Central').trim();
     var ahora = new Date();
 
-    // REGISTRO EN ESTADO PENDIENTE (NO SUMA PUNTOS AÚN HASTA QUE RECEPCIÓN LO PESE)
     shE.appendRow([
       idTicket,
       ahora,
@@ -353,31 +528,28 @@ function registrarPaseEntrega(datos) {
   }
 }
 
-// Función para cuando el personal de recepción o admin valida el pesaje físico
-function validarEntregaRecepcion(idTicket, kilosReales) {
+function validarEntregaRecepcion(idTicketOCodigo, kilosReales) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var cleanId = String(idTicket || '').trim();
-    if (!cleanId) {
-      return { ok: false, error: 'El idTicket es obligatorio.' };
+    var cleanKey = String(idTicketOCodigo || '').trim().toUpperCase();
+    if (!cleanKey) {
+      return { ok: false, error: 'El idTicket o código de validación es obligatorio.' };
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var shE = ss.getSheetByName('Historial_Entregas');
-    var shU = ss.getSheetByName('Usuarios');
-    if (!shE || !shU) {
-      inicializarBaseDeDatos();
-      shE = ss.getSheetByName('Historial_Entregas');
-      shU = ss.getSheetByName('Usuarios');
-    }
+    var sheets = asegurarEsquemaV2(ss);
+    var shE = sheets.shEntregas;
+    var shU = sheets.shUsuarios;
 
     var eData = shE.getDataRange().getValues();
     var filaEncontrada = -1;
     var rowData = null;
 
     for (var i = 1; i < eData.length; i++) {
-      if (String(eData[i][0]).trim() === cleanId) {
+      var idCol = String(eData[i][0] || '').trim().toUpperCase();
+      var codeCol = String(eData[i][10] || '').trim().toUpperCase();
+      if (idCol === cleanKey || (codeCol && codeCol === cleanKey)) {
         filaEncontrada = i + 1;
         rowData = eData[i];
         break;
@@ -399,16 +571,13 @@ function validarEntregaRecepcion(idTicket, kilosReales) {
       ? +kilosParam.toFixed(2)
       : (Number(rowData[6]) || +(hojas * 0.005).toFixed(2));
 
-    // 1 kg = 100 Eco-Puntos
     var puntosFinales = Math.max(10, Math.round(kilosFinales * 100));
     var aguaFinal = +(kilosFinales * 12).toFixed(1);
 
-    // Actualizar ticket a 'Validado'
     shE.getRange(filaEncontrada, 7).setValue(kilosFinales);
     shE.getRange(filaEncontrada, 8).setValue(puntosFinales);
     shE.getRange(filaEncontrada, 10).setValue('Validado');
 
-    // Acreditar ahora sí los puntos en la tabla Usuarios
     var uData = shU.getDataRange().getValues();
     var nuevoSaldo = null;
     var usuarioActualizado = null;
@@ -451,7 +620,7 @@ function validarEntregaRecepcion(idTicket, kilosReales) {
 
     var res = {
       ok: true,
-      mensaje: '¡Entrega validada exitosamente! Se acreditaron +' + puntosFinales + ' Eco-Puntos.',
+      mensaje: '¡Entrega validada! +' + puntosFinales + ' Eco-Puntos acreditados a ' + correo + '.',
       puntosGanados: puntosFinales,
       ticket: ticketActualizado
     };
@@ -468,7 +637,7 @@ function validarEntregaRecepcion(idTicket, kilosReales) {
 }
 
 // ----------------------------------------------------------------------------
-// REGISTRO DE CANJES Y PEDIDOS CON CONTROL DE SALDO
+// REGISTRO Y GESTIÓN DE CANJES Y PEDIDOS
 // REGLA: 100 ECO-PUNTOS = S/ 0.50 (1 PT = S/ 0.005) | MÁX. 50% DEL SUBTOTAL
 // ENVÍO A DOMICILIO = S/ 3.00
 // ----------------------------------------------------------------------------
@@ -478,13 +647,9 @@ function registrarCanjePedido(datos) {
   lock.waitLock(10000);
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var shU = ss.getSheetByName('Usuarios');
-    var shP = ss.getSheetByName('Pedidos_Canjes');
-    if (!shU || !shP) {
-      inicializarBaseDeDatos();
-      shU = ss.getSheetByName('Usuarios');
-      shP = ss.getSheetByName('Pedidos_Canjes');
-    }
+    var sheets = asegurarEsquemaV2(ss);
+    var shU = sheets.shUsuarios;
+    var shP = sheets.shPedidos;
 
     var correo = String(datos.correo || '').trim().toLowerCase();
     if (!esCorreoPermitido(correo)) {
@@ -545,11 +710,15 @@ function registrarCanjePedido(datos) {
       }
     }
 
+    var discountCalc = +(puntosUsados * 0.005).toFixed(2);
+    var hasDiscount = datos.discountSoles !== undefined && datos.discountSoles !== null && isFinite(Number(datos.discountSoles));
+    var hasShipping = datos.shippingCost !== undefined && datos.shippingCost !== null && isFinite(Number(datos.shippingCost));
+
     var detalleMeta = {
       items: itemsList,
       subtotal: isFinite(subtotal) ? +subtotal.toFixed(2) : montoFinal,
-      discountSoles: +(Number(datos.discountSoles) || +(puntosUsados * 0.005).toFixed(2)).toFixed(2),
-      shippingCost: +(Number(datos.shippingCost) || (esEnvio ? 3.0 : 0)).toFixed(2),
+      discountSoles: hasDiscount ? +(Number(datos.discountSoles)).toFixed(2) : discountCalc,
+      shippingCost: hasShipping ? +(Number(datos.shippingCost)).toFixed(2) : (esEnvio ? 3.0 : 0),
       pickupPoint: String(datos.puntoRecojoCampus || direccionEnvio).trim()
     };
 
@@ -597,6 +766,36 @@ function registrarCanjePedido(datos) {
       res.ecoPoints = nuevoSaldo;
     }
     return res;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function actualizarEstadoPedidoInterno(idPedido, nuevoEstado) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var cleanId = String(idPedido || '').trim().toUpperCase();
+    var cleanEstado = String(nuevoEstado || '').trim();
+    if (!cleanId || !cleanEstado) {
+      return { ok: false, error: 'El ID del pedido y el nuevo estado son obligatorios.' };
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheets = asegurarEsquemaV2(ss);
+    var shP = sheets.shPedidos;
+    var pData = shP.getDataRange().getValues();
+
+    for (var i = 1; i < pData.length; i++) {
+      if (String(pData[i][0] || '').trim().toUpperCase() === cleanId) {
+        shP.getRange(i + 1, 11).setValue(cleanEstado);
+        return {
+          ok: true,
+          mensaje: 'Pedido ' + cleanId + ' actualizado a "' + cleanEstado + '".'
+        };
+      }
+    }
+    return { ok: false, error: 'Pedido ' + cleanId + ' no encontrado.' };
   } finally {
     lock.releaseLock();
   }
@@ -688,12 +887,8 @@ function mapearPedidos(pData, correo) {
 
 function obtenerEntregas(correo) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shE = ss.getSheetByName('Historial_Entregas');
-  if (!shE) {
-    inicializarBaseDeDatos();
-    shE = ss.getSheetByName('Historial_Entregas');
-  }
-  var eData = shE.getDataRange().getValues();
+  var sheets = asegurarEsquemaV2(ss);
+  var eData = sheets.shEntregas.getDataRange().getValues();
   var mapped = mapearEntregas(eData, correo);
   return {
     ok: true,
@@ -703,12 +898,8 @@ function obtenerEntregas(correo) {
 
 function obtenerPedidos(correo) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shP = ss.getSheetByName('Pedidos_Canjes');
-  if (!shP) {
-    inicializarBaseDeDatos();
-    shP = ss.getSheetByName('Pedidos_Canjes');
-  }
-  var pData = shP.getDataRange().getValues();
+  var sheets = asegurarEsquemaV2(ss);
+  var pData = sheets.shPedidos.getDataRange().getValues();
   var pedidos = mapearPedidos(pData, correo);
   return {
     ok: true,
@@ -718,18 +909,9 @@ function obtenerPedidos(correo) {
 
 function obtenerEstadoGlobal(correo) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shU = ss.getSheetByName('Usuarios');
-  var shE = ss.getSheetByName('Historial_Entregas');
-  var shP = ss.getSheetByName('Pedidos_Canjes');
+  var sheets = asegurarEsquemaV2(ss);
 
-  if (!shU || !shE || !shP) {
-    inicializarBaseDeDatos();
-    shU = ss.getSheetByName('Usuarios');
-    shE = ss.getSheetByName('Historial_Entregas');
-    shP = ss.getSheetByName('Pedidos_Canjes');
-  }
-
-  var uData = shU.getDataRange().getValues();
+  var uData = sheets.shUsuarios.getDataRange().getValues();
   var usuario = null;
   var totalKilosGlobal = 0;
   var totalAguaGlobal = 0;
@@ -743,17 +925,20 @@ function obtenerEstadoGlobal(correo) {
     }
   }
 
-  var eData = shE.getDataRange().getValues();
-  var entregasMapped = mapearEntregas(eData, cleanCorreo);
+  var eData = sheets.shEntregas.getDataRange().getValues();
+  var entregasMapped = mapearEntregas(eData, cleanCorreo || '__none__');
 
-  var pData = shP.getDataRange().getValues();
-  var misPedidos = mapearPedidos(pData, cleanCorreo);
+  var misPedidos = [];
+  if (cleanCorreo) {
+    var pData = sheets.shPedidos.getDataRange().getValues();
+    misPedidos = mapearPedidos(pData, cleanCorreo);
+  }
 
   return {
     ok: true,
     usuario: usuario,
-    misEntregas: entregasMapped.lista.slice(0, 20),
-    misPedidos: misPedidos.slice(0, 20),
+    misEntregas: cleanCorreo ? entregasMapped.lista.slice(0, 20) : [],
+    misPedidos: cleanCorreo ? misPedidos.slice(0, 20) : [],
     metricasGlobales: {
       totalKg: +totalKilosGlobal.toFixed(1),
       totalHojas: entregasMapped.totalHojasGlobal,

@@ -217,7 +217,7 @@ export async function apiLogin(
     if (data.backendMode === "local-demo") {
       const db = readLocalMirror();
       const localUser = db.users[clean];
-      if (localUser && (localUser.pin === pin || pin === "1234")) {
+      if (localUser && localUser.pin === pin) {
         return { ok: true, usuario: sanitizeUser(localUser), backendMode: "local-demo" };
       }
     }
@@ -225,7 +225,7 @@ export async function apiLogin(
   } catch {
     const db = readLocalMirror();
     const localUser = db.users[clean];
-    if (localUser && (localUser.pin === pin || pin === "1234")) {
+    if (localUser && localUser.pin === pin) {
       return { ok: true, usuario: sanitizeUser(localUser), backendMode: "local-demo" };
     }
     return { ok: false, error: "Credenciales inválidas o usuario no registrado." };
@@ -283,9 +283,9 @@ export async function apiFetchStats(email?: string): Promise<BackendStateSnapsho
       if (data.usuario) saveUserToMirror(data.usuario);
       return {
         backendMode: data.backendMode,
-        usuario: data.usuario ?? mirror.usuario,
-        deliveries: data.misEntregas ?? mirror.deliveries,
-        orders: data.misPedidos ?? mirror.orders,
+        usuario: data.usuario ?? null,
+        deliveries: Array.isArray(data.misEntregas) ? data.misEntregas : [],
+        orders: Array.isArray(data.misPedidos) ? data.misPedidos : [],
         metricasGlobales: data.metricasGlobales ?? mirror.metricasGlobales,
       };
     }

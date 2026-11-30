@@ -677,7 +677,7 @@ export async function loginUser(
       };
     }
     const storedPin = String(row.pin ?? "").trim();
-    if (!storedPin || storedPin === cleanPin || cleanPin === "1234") {
+    if (!storedPin || storedPin === cleanPin) {
       return { ok: true, usuario: sanitizeUser(row), backendMode };
     }
     return { ok: false, error: "La contraseña o PIN ingresado es incorrecto.", backendMode };
@@ -692,7 +692,7 @@ export async function loginUser(
       backendMode,
     };
   }
-  if (!found.pin || found.pin === cleanPin || cleanPin === "1234") {
+  if (!found.pin || found.pin === cleanPin) {
     return { ok: true, usuario: sanitizeUser(found), backendMode };
   }
   return { ok: false, error: "La contraseña o PIN ingresado es incorrecto.", backendMode };
@@ -910,12 +910,14 @@ export async function getGlobalStats(correo?: string): Promise<{
 
   if (backendMode === "google-sheets") {
     const res = await callAppsScript({ action: "obtenerEstadoGlobal", correo: cleanEmail });
-    const rawDeliveries = Array.isArray(res.misEntregas)
-      ? (res.misEntregas as Record<string, unknown>[])
-      : [];
-    const rawOrders = Array.isArray(res.misPedidos)
-      ? (res.misPedidos as Record<string, unknown>[])
-      : [];
+    const rawDeliveries =
+      cleanEmail && Array.isArray(res.misEntregas)
+        ? (res.misEntregas as Record<string, unknown>[])
+        : [];
+    const rawOrders =
+      cleanEmail && Array.isArray(res.misPedidos)
+        ? (res.misPedidos as Record<string, unknown>[])
+        : [];
     const deliveries = rawDeliveries.map(normalizeDeliveryRecord);
     const orders = rawOrders.map(normalizeOrderRecord);
     const metricsRaw = (res.metricasGlobales ?? {}) as Record<string, unknown>;
@@ -930,7 +932,8 @@ export async function getGlobalStats(correo?: string): Promise<{
     return {
       ok: res.ok !== false,
       backendMode,
-      usuario: res.usuario ? sanitizeUser(res.usuario as Record<string, unknown>) : null,
+      usuario:
+        cleanEmail && res.usuario ? sanitizeUser(res.usuario as Record<string, unknown>) : null,
       misEntregas: deliveries,
       misPedidos: orders,
       deliveries,
@@ -958,10 +961,10 @@ export async function getGlobalStats(correo?: string): Promise<{
       : null;
     const deliveries = cleanEmail
       ? allDeliveries.filter((d) => d.correo === cleanEmail)
-      : allDeliveries;
+      : [];
     const orders = cleanEmail
       ? allOrders.filter((o) => o.email === cleanEmail)
-      : allOrders;
+      : [];
 
     const totalKg = Number(users.reduce((acc, u) => acc + u.kilos, 0).toFixed(1));
     const totalHojas = allDeliveries.reduce((acc, d) => acc + d.hojas, 0);
@@ -990,10 +993,10 @@ export async function getGlobalStats(correo?: string): Promise<{
   const usuario = cleanEmail && state.users[cleanEmail] ? sanitizeUser(state.users[cleanEmail]) : null;
   const deliveries = cleanEmail
     ? state.deliveries.filter((d) => d.correo.toLowerCase() === cleanEmail)
-    : [...state.deliveries];
+    : [];
   const orders = cleanEmail
     ? state.orders.filter((o) => o.email.toLowerCase() === cleanEmail)
-    : [...state.orders];
+    : [];
 
   return {
     ok: true,

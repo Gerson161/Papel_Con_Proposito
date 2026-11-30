@@ -241,6 +241,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(() => {
     localStorage.removeItem(SESSION_STORAGE_KEY);
     setCurrentUser(null);
+    setDeliveries([]);
+    setOrders([]);
+    setLastOrderReceipt(null);
+    setActiveDeliveryVoucher(null);
     setIsProfileModalOpen(false);
     showToast("Sesión cerrada", "Vuelve cuando quieras seguir reciclando.", "info");
   }, [showToast]);
