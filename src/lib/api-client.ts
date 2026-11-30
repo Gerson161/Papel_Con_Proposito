@@ -4,7 +4,9 @@ import type {
   GlobalMetrics,
   OrderReceipt,
   PaymentMethod,
+  Product,
   UserProfile,
+  WebConfig,
 } from "@/types";
 import { LOCAL_DB_STORAGE_KEY } from "@/lib/utils";
 
@@ -14,6 +16,8 @@ export interface BackendStateSnapshot {
   deliveries: DeliveryTicket[];
   orders: OrderReceipt[];
   metricasGlobales: GlobalMetrics;
+  catalogo?: Product[];
+  configWeb?: WebConfig;
 }
 
 interface LocalMirrorDB {
@@ -287,6 +291,8 @@ export async function apiFetchStats(email?: string): Promise<BackendStateSnapsho
         deliveries: Array.isArray(data.misEntregas) ? data.misEntregas : [],
         orders: Array.isArray(data.misPedidos) ? data.misPedidos : [],
         metricasGlobales: data.metricasGlobales ?? mirror.metricasGlobales,
+        catalogo: Array.isArray(data.catalogo) ? data.catalogo : undefined,
+        configWeb: data.configWeb,
       };
     }
     return mirror;

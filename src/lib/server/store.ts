@@ -1,12 +1,16 @@
 import type {
+  CampusStation,
   DeliveryMode,
   DeliveryTicket,
   GlobalMetrics,
   OrderReceipt,
   PaymentMethod,
+  Product,
   UserProfile,
+  WebConfig,
 } from "@/types";
 import { CATALOG_PRODUCTS } from "@/data/catalog";
+import { CAMPUS_STATIONS } from "@/data/stations";
 import {
   computeDiscountSoles,
   kgToPoints,
@@ -343,6 +347,133 @@ function normalizeOrderRecord(raw: Record<string, unknown>): OrderReceipt {
   };
 }
 
+function normalizeProductRecord(raw: Record<string, unknown>): Product | null {
+  const activeFlag = raw.active ?? raw.activo ?? raw.Activo;
+  if (activeFlag !== undefined && !parseBooleanFlag(activeFlag) && String(activeFlag).trim() !== "") {
+    return null;
+  }
+
+  const id = String(raw.id ?? raw.ID ?? "").trim();
+  const name = String(raw.name ?? raw.Nombre ?? "").trim();
+  if (!id || !name) return null;
+
+  const rawCat = String(raw.category ?? raw.Categoria ?? "Libretas & Estudio").trim();
+  const category: Product["category"] =
+    rawCat === "Papel que Florece" || rawCat === "Organización"
+      ? rawCat
+      : "Libretas & Estudio";
+
+  const priceSoles = Math.max(0.5, Number(raw.priceSoles ?? raw.Precio_Soles) || 0);
+  const pointsCostRaw = Number(raw.pointsCost ?? raw.Puntos_Canje);
+  const pointsCost =
+    Number.isFinite(pointsCostRaw) && pointsCostRaw > 0
+      ? Math.round(pointsCostRaw)
+      : Math.round(priceSoles * 100);
+
+  let specs: string[] = [];
+  const rawSpecs = raw.specs ?? raw.Specs_JSON;
+  if (Array.isArray(rawSpecs)) {
+    specs = rawSpecs.map((s) => String(s).trim()).filter(Boolean);
+  } else if (typeof rawSpecs === "string" && rawSpecs.trim()) {
+    try {
+      const parsed = JSON.parse(rawSpecs);
+      if (Array.isArray(parsed)) {
+        specs = parsed.map((s) => String(s).trim()).filter(Boolean);
+      }
+    } catch {
+      specs = rawSpecs
+        .split(/\r?\n|\|/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
+
+  const stockRaw = Number(raw.stock ?? raw.Stock);
+  const stock = Number.isFinite(stockRaw) ? Math.max(0, Math.round(stockRaw)) : 0;
+
+  return {
+    id,
+    name,
+    subtitle: String(raw.subtitle ?? raw.Subtitulo ?? "").trim() || "Edición Circular UC Cusco",
+    category,
+    priceSoles: Number(priceSoles.toFixed(2)),
+    pointsCost,
+    waterSaved: String(raw.waterSaved ?? raw.Agua_Ahorrada ?? "10L de agua").trim(),
+    seedType: String(raw.seedType ?? raw.Semilla ?? "Semillas nativas").trim(),
+    stock,
+    badge: String(raw.badge ?? raw.Badge ?? "Eco-UC").trim(),
+    accentColor: String(raw.accentColor ?? raw.Accent_Color ?? "#10b981").trim() || "#10b981",
+    imageUrl: String(raw.imageUrl ?? raw.Imagen_URL ?? "/images/products/libreta-kuskalla.jpg").trim(),
+    description: String(raw.description ?? raw.Descripcion ?? "").trim(),
+    specs: specs.length > 0 ? specs : ["Elaborado artesanalmente en UC Cusco"],
+    active: true,
+  };
+}
+
+function getDefaultWebConfig(): WebConfig {
+  return {
+    heroKicker: "UC Cusco · Economía Circular · Studio C505",
+    heroAnnouncement: "",
+    shippingCostSoles: SHIPPING_COST_SOLES,
+    yapeNumber: "984 505 202",
+    stations: CAMPUS_STATIONS.map((s) => ({ ...s, coords: { ...s.coords } })),
+  };
+}
+
+function normalizeWebConfig(raw: unknown): WebConfig {
+  const defaults = getDefaultWebConfig();
+  if (!raw || typeof raw !== "object") return defaults;
+  const rec = raw as Record<string, unknown>;
+
+  const rawShipping = Number(rec.shippingCostSoles ?? rec.shipping_cost_soles);
+  const shippingCostSoles =
+    Number.isFinite(rawShipping) && rawShipping >= 0 && rawShipping <= 50
+      ? Number(rawShipping.toFixed(2))
+      : defaults.shippingCostSoles;
+
+  let stations: CampusStation[] = defaults.stations ?? CAMPUS_STATIONS;
+  const rawStations = rec.stations ?? rec.campus_stations_json;
+  let parsedStations: unknown = rawStations;
+  if (typeof rawStations === "string" && rawStations.trim()) {
+    try {
+      parsedStations = JSON.parse(rawStations);
+    } catch {
+      parsedStations = null;
+    }
+  }
+  if (Array.isArray(parsedStations) && parsedStations.length > 0) {
+    const overrideMap = new Map<string, Record<string, unknown>>();
+    parsedStations.forEach((st) => {
+      if (st && typeof st === "object") {
+        const sObj = st as Record<string, unknown>;
+        const sid = String(sObj.id ?? "").trim();
+        if (sid) overrideMap.set(sid, sObj);
+      }
+    });
+    stations = CAMPUS_STATIONS.map((base) => {
+      const ov = overrideMap.get(base.id);
+      if (!ov) return { ...base, coords: { ...base.coords } };
+      const cap = Number(ov.capacityPercent);
+      return {
+        ...base,
+        status: ov.status ? String(ov.status) : base.status,
+        capacityPercent: Number.isFinite(cap) ? Math.max(0, Math.min(100, Math.round(cap))) : base.capacityPercent,
+        schedule: ov.schedule ? String(ov.schedule) : base.schedule,
+        bonus: ov.bonus ? String(ov.bonus) : base.bonus,
+        coords: { ...base.coords },
+      };
+    });
+  }
+
+  return {
+    heroKicker: String(rec.heroKicker ?? rec.hero_kicker ?? defaults.heroKicker).trim() || defaults.heroKicker,
+    heroAnnouncement: String(rec.heroAnnouncement ?? rec.hero_announcement ?? "").trim(),
+    shippingCostSoles,
+    yapeNumber: String(rec.yapeNumber ?? rec.yape_number ?? defaults.yapeNumber).trim() || defaults.yapeNumber,
+    stations,
+  };
+}
+
 // -----------------------------------------------------------------------------
 // (a) GOOGLE APPS SCRIPT CLIENT
 // -----------------------------------------------------------------------------
@@ -480,7 +611,8 @@ interface ValidatedOrderDraft {
 }
 
 function validateAndPrepareOrderDraft(
-  input: CreateOrderInput
+  input: CreateOrderInput,
+  trustExternalPricing = false
 ): { ok: true; draft: ValidatedOrderDraft } | { ok: false; error: string } {
   const cleanEmail = normalizeEmail(input.correo);
   if (!isValidAllowedEmail(cleanEmail)) {
@@ -506,9 +638,12 @@ function validateAndPrepareOrderDraft(
       return { ok: false, error: "Cada producto del pedido debe tener una cantidad válida." };
     }
     const catalogProduct = catalogMap.get(id);
-    const unitPrice = catalogProduct
-      ? catalogProduct.priceSoles
-      : Number(rawItem?.priceSoles);
+    // When backed by live Google Sheets, Codigo.gs validates exact catalog pricing & stock atomically
+    const unitPrice = trustExternalPricing
+      ? Number(rawItem?.priceSoles) || (catalogProduct ? catalogProduct.priceSoles : 0)
+      : catalogProduct
+        ? catalogProduct.priceSoles
+        : Number(rawItem?.priceSoles);
 
     if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
       return { ok: false, error: `Precio inválido para el producto ${rawItem?.name || id}.` };
@@ -516,7 +651,11 @@ function validateAndPrepareOrderDraft(
 
     normalizedItems.push({
       id,
-      name: catalogProduct ? catalogProduct.name : String(rawItem?.name || id).trim(),
+      name: trustExternalPricing
+        ? String(rawItem?.name || catalogProduct?.name || id).trim()
+        : catalogProduct
+          ? catalogProduct.name
+          : String(rawItem?.name || id).trim(),
       priceSoles: Number(unitPrice.toFixed(2)),
       qty,
     });
@@ -550,7 +689,12 @@ function validateAndPrepareOrderDraft(
     return { ok: false, error: "La dirección de envío a domicilio es obligatoria." };
   }
 
-  const shippingCost = isEnvio ? SHIPPING_COST_SOLES : 0;
+  const rawShipping = Number(input.shippingCost);
+  const shippingCost = isEnvio
+    ? trustExternalPricing && Number.isFinite(rawShipping) && rawShipping >= 0 && rawShipping <= 50
+      ? Number(rawShipping.toFixed(2))
+      : SHIPPING_COST_SOLES
+    : 0;
   const methodLabel = formatPaymentMethodLabel(input.paymentMethod);
   const productosResumen = normalizedItems.map((it) => `${it.qty}x ${it.name}`).join(", ");
 
@@ -903,6 +1047,8 @@ export async function getGlobalStats(correo?: string): Promise<{
   deliveries: DeliveryTicket[];
   orders: OrderReceipt[];
   metricasGlobales: GlobalMetrics;
+  catalogo: Product[];
+  configWeb: WebConfig;
   error?: string;
 }> {
   const backendMode = getBackendMode();
@@ -929,6 +1075,16 @@ export async function getGlobalStats(correo?: string): Promise<{
       activeUsers: Number(metricsRaw.activeUsers) || 0,
     };
 
+    const hasRemoteCatalog = Array.isArray(res.catalogo);
+    const parsedCatalog = hasRemoteCatalog
+      ? (res.catalogo as Record<string, unknown>[])
+          .map(normalizeProductRecord)
+          .filter((p): p is Product => p !== null)
+      : CATALOG_PRODUCTS;
+
+    const catalogo = hasRemoteCatalog ? parsedCatalog : CATALOG_PRODUCTS;
+    const configWeb = normalizeWebConfig(res.configWeb);
+
     return {
       ok: res.ok !== false,
       backendMode,
@@ -939,6 +1095,8 @@ export async function getGlobalStats(correo?: string): Promise<{
       deliveries,
       orders,
       metricasGlobales,
+      catalogo,
+      configWeb,
       ...(res.error ? { error: String(res.error) } : {}),
     };
   }
@@ -985,6 +1143,8 @@ export async function getGlobalStats(correo?: string): Promise<{
         arboles: Math.max(0, Math.round(totalKg / 38)),
         activeUsers: users.length,
       },
+      catalogo: CATALOG_PRODUCTS,
+      configWeb: getDefaultWebConfig(),
       ...(!usersRes.ok ? { error: usersRes.error } : {}),
     };
   }
@@ -1007,6 +1167,8 @@ export async function getGlobalStats(correo?: string): Promise<{
     deliveries,
     orders,
     metricasGlobales: computeDemoMetrics(state),
+    catalogo: CATALOG_PRODUCTS,
+    configWeb: getDefaultWebConfig(),
   };
 }
 
@@ -1438,7 +1600,7 @@ export async function createOrder(input: CreateOrderInput): Promise<{
   backendMode: BackendMode;
 }> {
   const backendMode = getBackendMode();
-  const prepared = validateAndPrepareOrderDraft(input);
+  const prepared = validateAndPrepareOrderDraft(input, backendMode === "google-sheets");
   if (!prepared.ok) {
     return { ok: false, error: prepared.error, backendMode };
   }

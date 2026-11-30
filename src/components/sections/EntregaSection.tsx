@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { LiquidSurface } from "@/components/ui/LiquidSurface";
-import { CAMPUS_MAP_CONFIG, CAMPUS_STATIONS } from "@/data/stations";
+import { CAMPUS_MAP_CONFIG } from "@/data/stations";
 import {
   cn,
   kgToWaterLiters,
@@ -34,6 +34,7 @@ export function EntregaSection() {
   const {
     currentUser,
     atmosphere,
+    stations,
     registerPaperDelivery,
     setAuthTab,
     setIsAuthModalOpen,
@@ -43,13 +44,13 @@ export function EntregaSection() {
 
   const [hojas, setHojas] = useState<number>(200);
   const [confidencial, setConfidencial] = useState<boolean>(false);
-  const [selectedStationId, setSelectedStationId] = useState<string>(CAMPUS_STATIONS[0].id);
+  const [selectedStationId, setSelectedStationId] = useState<string>("est_biblio");
   const [mapMode, setMapMode] = useState<"croquis" | "satelital">("croquis");
   const [isSubmittingTicket, setIsSubmittingTicket] = useState<boolean>(false);
 
   const selectedStation: CampusStation = useMemo(
-    () => CAMPUS_STATIONS.find((s) => s.id === selectedStationId) ?? CAMPUS_STATIONS[0],
-    [selectedStationId]
+    () => stations.find((s) => s.id === selectedStationId) ?? stations[0],
+    [selectedStationId, stations]
   );
 
   const kilos = useMemo(() => sheetsToKg(hojas), [hojas]);
@@ -394,7 +395,7 @@ export function EntregaSection() {
                     isPrisma ? "bg-[#0d1814] text-emerald-50" : "bg-white/90 text-[#0f2419]"
                   )}
                 >
-                  {CAMPUS_STATIONS.map((station) => (
+                  {stations.map((station) => (
                     <option key={station.id} value={station.id}>
                       {station.code} · {station.shortName} ({station.schedule})
                     </option>
@@ -678,7 +679,7 @@ export function EntregaSection() {
                 </svg>
 
                 {/* Interactive Animated Station Pins */}
-                {CAMPUS_STATIONS.map((station) => {
+                {stations.map((station) => {
                   const isActive = station.id === selectedStation.id;
                   return (
                     <button
@@ -769,7 +770,7 @@ export function EntregaSection() {
 
           {/* 4 Synced Eco-Station Cards */}
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            {CAMPUS_STATIONS.map((station) => {
+            {stations.map((station) => {
               const isSelected = station.id === selectedStation.id;
               return (
                 <button

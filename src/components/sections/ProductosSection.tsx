@@ -33,7 +33,7 @@ import {
 import { TiltedCard } from "@/components/motion/ReactBitsText";
 import { LiquidSurface } from "@/components/ui/LiquidSurface";
 import { useApp } from "@/context/AppContext";
-import { CATALOG_PRODUCTS, PRODUCT_CATEGORIES } from "@/data/catalog";
+import { PRODUCT_CATEGORIES } from "@/data/catalog";
 import { PICKUP_POINTS } from "@/data/stations";
 import {
   cn,
@@ -43,7 +43,6 @@ import {
   MIN_REDEEM_POINTS,
   POINTS_STEP,
   pointsToSoles,
-  SHIPPING_COST_SOLES,
 } from "@/lib/utils";
 import type { DeliveryMode, PaymentMethod, Product } from "@/types";
 
@@ -52,6 +51,8 @@ export function ProductosSection() {
     currentUser,
     atmosphere,
     cart,
+    products,
+    webConfig,
     addToCart,
     updateCartQty,
     removeFromCart,
@@ -99,7 +100,7 @@ export function ProductosSection() {
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return CATALOG_PRODUCTS.filter((p) => {
+    return products.filter((p) => {
       const matchCategory = selectedCategory === "Todos" || p.category === selectedCategory;
       if (!matchCategory) return false;
       if (!q) return true;
@@ -111,7 +112,7 @@ export function ProductosSection() {
         p.category.toLowerCase().includes(q)
       );
     });
-  }, [searchQuery, selectedCategory]);
+  }, [products, searchQuery, selectedCategory]);
 
   const userPts = getEcoPuntos(currentUser);
   const cartItemCount = useMemo(
@@ -141,7 +142,7 @@ export function ProductosSection() {
     [effectivePointsUsed, subtotal]
   );
 
-  const shippingCost = deliveryMode === "envio" && cart.length > 0 ? SHIPPING_COST_SOLES : 0;
+  const shippingCost = deliveryMode === "envio" && cart.length > 0 ? webConfig.shippingCostSoles : 0;
   const finalPaid = useMemo(
     () => Math.max(0, Number((subtotal - discountSoles + shippingCost).toFixed(2))),
     [subtotal, discountSoles, shippingCost]
@@ -440,6 +441,18 @@ export function ProductosSection() {
                         <Sprout className="h-3 w-3" />
                         {product.seedType}
                       </span>
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                          product.stock <= 0
+                            ? "bg-rose-500/15 text-rose-500"
+                            : product.stock <= 5
+                              ? "bg-amber-500/15 text-amber-500"
+                              : "border border-[var(--glass-border)] text-[var(--text-muted)]"
+                        )}
+                      >
+                        {product.stock <= 0 ? "Agotado" : `Stock: ${product.stock}`}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -471,12 +484,19 @@ export function ProductosSection() {
                     </button>
                     <button
                       type="button"
+                      disabled={product.stock <= 0 || inCartQty >= product.stock}
                       onClick={() => addToCart(product, 1)}
-                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-emerald-500/20 transition hover:brightness-110 active:scale-[0.98]"
+                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-emerald-500/20 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <ShoppingBag className="h-4 w-4" />
                       <span>
-                        {inCartQty > 0 ? `Añadir (+${inCartQty} en carrito)` : "Añadir"}
+                        {product.stock <= 0
+                          ? "Agotado"
+                          : inCartQty >= product.stock
+                            ? `Máx. (${product.stock})`
+                            : inCartQty > 0
+                              ? `Añadir (+${inCartQty} en carrito)`
+                              : "Añadir"}
                       </span>
                     </button>
                   </div>
@@ -775,7 +795,7 @@ export function ProductosSection() {
                     <Truck className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
                     <div>
                       <p className="text-sm font-extrabold">
-                        🚴 Envío a Domicilio (+S/ {SHIPPING_COST_SOLES.toFixed(2)})
+                        🚴 Envío a Domicilio (+S/ {webConfig.shippingCostSoles.toFixed(2)})
                       </p>
                       <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                         Despacho eco-courier en Cusco ciudad / San Jerónimo / Wanchaq.
@@ -934,7 +954,7 @@ export function ProductosSection() {
                           Vista Previa Pago Universitario (Demo)
                         </span>
                         <p className="text-sm font-extrabold">
-                          Yape / Plin: <span className="font-mono">984 505 202</span>
+                          Yape / Plin: <span className="font-mono">{webConfig.yapeNumber || "984 505 202"}</span>
                         </p>
                         <p className="text-[var(--text-muted)]">
                           Titular: <strong>Papel con Propósito · Equipo C505 UC Cusco</strong>
@@ -1329,22 +1349,24 @@ export function ProductosSection() {
                     <div className="flex gap-2">
                       <button
                         type="button"
+                        disabled={detailProduct.stock <= 0}
                         onClick={() => {
                           addToCart(detailProduct, detailQty);
                           setDetailProduct(null);
                         }}
-                        className="flex-1 cursor-pointer rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white shadow transition hover:bg-emerald-400"
+                        className="flex-1 cursor-pointer rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white shadow transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Añadir al carrito
+                        {detailProduct.stock <= 0 ? "Agotado" : "Añadir al carrito"}
                       </button>
                       <button
                         type="button"
+                        disabled={detailProduct.stock <= 0}
                         onClick={() => {
                           addToCart(detailProduct, detailQty);
                           setDetailProduct(null);
                           setTimeout(scrollToCheckout, 120);
                         }}
-                        className="cursor-pointer rounded-xl border border-emerald-500 px-3.5 py-2.5 text-xs font-extrabold text-emerald-500 transition hover:bg-emerald-500 hover:text-white"
+                        className="cursor-pointer rounded-xl border border-emerald-500 px-3.5 py-2.5 text-xs font-extrabold text-emerald-500 transition hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Ir a pagar
                       </button>

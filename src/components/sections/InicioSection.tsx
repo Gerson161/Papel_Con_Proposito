@@ -32,7 +32,6 @@ import { Carousel3DCylinder } from "@/components/three/Carousel3DCylinder";
 import { Hero3DArtifact } from "@/components/three/Hero3DArtifact";
 import { LiquidSurface } from "@/components/ui/LiquidSurface";
 import { useApp } from "@/context/AppContext";
-import { CATALOG_PRODUCTS } from "@/data/catalog";
 import { SEED_SPECIES } from "@/data/seeds";
 import { cn, getEcoPuntos, pointsToSoles } from "@/lib/utils";
 import type { SeedSpecies } from "@/types";
@@ -290,6 +289,8 @@ export function InicioSection() {
     setAtmosphere,
     toggleAtmosphere,
     globalMetrics,
+    products,
+    webConfig,
     addToCart,
     setActiveSection,
     setAuthTab,
@@ -373,10 +374,17 @@ export function InicioSection() {
         <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-8">
           {/* Left Asymmetric Editorial Column */}
           <div className="relative z-10 space-y-6 lg:col-span-6">
+            {webConfig.heroAnnouncement && (
+              <div className="apple-liquid-glass flex items-center gap-2 rounded-2xl border border-amber-500/35 px-4 py-2 text-xs font-bold text-[var(--text-primary)] shadow-sm">
+                <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
+                <span>{webConfig.heroAnnouncement}</span>
+              </div>
+            )}
+
             <div className="apple-liquid-glass inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-[11px] font-bold tracking-widest uppercase">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
               <span className="text-[var(--text-muted)]">
-                UC Cusco · Economía Circular · Studio C505
+                {webConfig.heroKicker}
               </span>
             </div>
 
@@ -861,7 +869,7 @@ export function InicioSection() {
               Colección Artesanal UC Cusco
             </h2>
             <p className="mt-2 max-w-xl text-sm text-[var(--text-muted)]">
-              Arrastra el cilindro 3D o usa la cápsula inferior para explorar nuestros 7 productos
+              Arrastra el cilindro 3D o usa la cápsula inferior para explorar nuestros {products.length} productos
               y añadirlos al instante.
             </p>
           </div>
@@ -879,7 +887,7 @@ export function InicioSection() {
         </div>
 
         <Carousel3DCylinder
-          products={CATALOG_PRODUCTS}
+          products={products}
           onAddToCart={(product) => addToCart(product, 1)}
           onSelectProduct={() => setActiveSection("productos")}
         />

@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Administrador · Papel con Propósito UC Cusco</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg: #07130e;
+      --bg-gradient: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.22), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.14), transparent 36%),
+        radial-gradient(circle at 50% 95%, rgba(6, 182, 212, 0.12), transparent 44%), #07130e;
+      --surface: rgba(14, 34, 26, 0.72);
+      --surface-strong: rgba(12, 29, 22, 0.92);
+      --surface-soft: rgba(255, 255, 255, 0.04);
+      --border: rgba(167, 243, 208, 0.16);
+      --border-strong: rgba(52, 211, 153, 0.35);
+      --text: #ecfdf5;
+      --muted: #94b8a6;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --amber: #f59e0b;
+      --cyan: #06b6d4;
+      --rose: #f43f5e;
+      --input-bg: rgba(4, 15, 11, 0.72);
+      --shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    body.light {
+      --bg: #f3f7f4;
+      --bg-gradient: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.12), transparent 36%), #f3f7f4;
+      --surface: rgba(255, 255, 255, 0.82);
+      --surface-strong: rgba(255, 255, 255, 0.97);
+      --surface-soft: rgba(6, 78, 59, 0.04);
+      --border: rgba(6, 78, 59, 0.12);
+      --border-strong: rgba(16, 185, 129, 0.38);
+      --text: #0f2419;
+      --muted: #4b6959;
+      --input-bg: rgba(255, 255, 255, 0.95);
+      --shadow: 0 22px 48px -18px rgba(6, 44, 30, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .hidden { display: none !important; }
+
+    /* Glass & Layout */
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 10px 24px -10px rgba(16, 185, 129, 0.65);
+    }
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: #fb7185;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    .btn-xs { padding: 4px 8px; font-size: 11px; border-radius: 8px; }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s ease;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--emerald); }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    /* Pills & Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid transparent;
+    }
+    .pill-emerald { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.28); }
+    body.light .pill-emerald { color: #047857; }
+    .pill-amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.28); }
+    body.light .pill-amber { color: #b45309; }
+    .pill-cyan { background: rgba(6, 182, 212, 0.15); color: #22d3ee; border-color: rgba(6, 182, 212, 0.28); }
+    body.light .pill-cyan { color: #0e7490; }
+    .pill-rose { background: rgba(244, 63, 94, 0.15); color: #fb7185; border-color: rgba(244, 63, 94, 0.28); }
+    body.light .pill-rose { color: #be123c; }
+    .pill-muted { background: var(--surface-soft); color: var(--muted); border-color: var(--border); }
+
+    /* Auth Gate */
+    .auth-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      border-radius: 26px;
+      padding: 30px;
+    }
+    .logo-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #10b981, #047857);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: 20px;
+      box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.55);
+      flex-shrink: 0;
+    }
+
+    /* App Chrome */
+    .app-wrap { max-width: 1440px; margin: 0 auto; padding: 16px 20px 60px; }
+    .topbar {
+      position: sticky;
+      top: 12px;
+      z-index: 30;
+      border-radius: 22px;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface-soft);
+      padding: 5px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.7);
+    }
+    .tab-badge {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    /* Grids & Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card { border-radius: 20px; padding: 18px; }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .kpi-value { font-size: 28px; font-weight: 900; margin-top: 6px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .panel { border-radius: 24px; padding: 22px; margin-bottom: 20px; }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .panel-title { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+    .panel-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+    .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 16px; }
+    .product-card {
+      border-radius: 20px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .product-img-wrap {
+      position: relative;
+      height: 156px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .product-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 780px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: var(--surface-soft);
+      font-weight: 800;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface-soft); }
+
+    /* Filters bar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .search-box { flex: 1 1 260px; max-width: 420px; position: relative; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--emerald); color: #fff; border-color: transparent; }
+
+    /* Inline point adjustment */
+    .inline-group { display: inline-flex; align-items: center; gap: 5px; }
+    .inline-num { width: 76px !important; padding: 5px 8px !important; text-align: center; font-weight: 700; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 10, 7, 0.76);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 26px;
+      padding: 24px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+    }
+    .toast {
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: popIn 0.2s ease;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 640px) {
+      .app-wrap { padding: 12px 12px 50px; }
+      .panel { padding: 16px; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================= LOGIN GATE ============================= -->
+  <section id="auth-view" class="auth-shell">
+    <div class="glass auth-card">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px;">
+        <div class="logo-mark">🌿</div>
+        <div>
+          <span class="pill pill-emerald" style="margin-bottom:4px;">APPS SCRIPT · CONTROL MAESTRO</span>
+          <h1 style="font-size:20px; font-weight:800;">Panel Administrador</h1>
+        </div>
+      </div>
+
+      <p style="font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:20px;">
+        Inicia sesión con tu cuenta con rol <strong>Admin</strong> registrada en Google Sheets para gestionar productos, stock, pedidos, Eco-Puntos de usuarios y textos en vivo de Vercel.
+      </p>
+
+      <form id="login-form" style="display:flex; flex-direction:column; gap:14px;">
+        <div>
+          <label for="login-email">Correo Administrador</label>
+          <input id="login-email" type="email" placeholder="gcurasi@continental.edu.pe" required autocomplete="email" />
+        </div>
+        <div>
+          <label for="login-pin">PIN / Contraseña Admin</label>
+          <input id="login-pin" type="password" placeholder="••••" required autocomplete="current-password" />
+        </div>
+        <div id="login-error" class="pill pill-rose hidden" style="padding:10px 12px; border-radius:12px; justify-content:flex-start;"></div>
+        <button id="login-submit" type="submit" class="btn btn-primary" style="padding:12px; font-size:14px;">
+          Entrar al Centro de Control
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============================ ADMIN CONSOLE =========================== -->
+  <div id="admin-view" class="app-wrap hidden">
+    <!-- Sticky Topbar -->
+    <header class="glass topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="logo-mark">🌿</div>
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <strong style="font-size:15px;">Papel con Propósito · Admin</strong>
+            <span class="pill pill-emerald">Google Sheets en vivo</span>
+          </div>
+          <p id="admin-identity" style="font-size:12px; color:var(--muted); margin-top:2px;"></p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Módulos administrativos">
+        <button class="nav-tab active" data-tab="resumen">📊 Resumen</button>
+        <button class="nav-tab" data-tab="pedidos">📦 Pedidos <span id="badge-pedidos" class="tab-badge">0</span></button>
+        <button class="nav-tab" data-tab="productos">🛍️ Productos &amp; Stock</button>
+        <button class="nav-tab" data-tab="usuarios">👥 Usuarios &amp; Puntos</button>
+        <button class="nav-tab" data-tab="entregas">♻️ Entregas QR <span id="badge-entregas" class="tab-badge">0</span></button>
+        <button class="nav-tab" data-tab="web">⚙️ Web Vercel</button>
+      </nav>
+
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <a id="vercel-open-link" href="https://papel-con-proposito.vercel.app" target="_blank" rel="noopener" class="btn btn-sm">
+          ↗ Ver Web Principal
+        </a>
+        <button id="btn-theme" type="button" class="btn btn-sm" title="Cambiar tema">🌓 Tema</button>
+        <button id="btn-refresh" type="button" class="btn btn-sm btn-primary">↻ Sincronizar</button>
+        <button id="btn-logout" type="button" class="btn btn-sm btn-danger">Salir</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: RESUMEN EJECUTIVO -->
+    <main id="tab-resumen" class="tab-panel">
+      <div class="kpi-grid" id="kpi-container"></div>
+
+      <div class="two-col">
+        <div class="glass panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Pedidos Recientes</h2>
+              <p class="panel-sub">Últimas compras y canjes registrados en Vercel</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="switchTab('pedidos')">Ver todos →</button>
+          </div>
+          <div id="recent-orders-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <div class="glass panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Alertas de Stock &amp; Entregas QR</h2>
+              <p class="panel-sub">Productos por agotarse y pases esperando validación</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="switchTab('productos')">Ir a stock →</button>
+          </div>
+          <div id="alerts-container" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: PEDIDOS -->
+    <main id="tab-pedidos" class="tab-panel hidden">
+      <div class="glass panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Pedidos de Usuarios (Pedidos_Canjes)</h2>
+            <p class="panel-sub">Revisa artículos comprados, descuentos con Eco-Puntos, dirección y actualiza su estado.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <input id="order-search" type="search" placeholder="Buscar por ID (PED-...), cliente, correo o producto..." />
+          </div>
+          <div class="filter-chips" id="order-filters">
+            <button type="button" class="chip active" data-filter="todos">Todos</button>
+            <button type="button" class="chip" data-filter="pendientes">Pendientes / En curso</button>
+            <button type="button" class="chip" data-filter="recojo">Listo Recojo</button>
+            <button type="button" class="chip" data-filter="entregado">Entregados</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID &amp; Fecha</th>
+                <th>Cliente</th>
+                <th>Productos</th>
+                <th>Pago &amp; Puntos</th>
+                <th>Entrega</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: PRODUCTOS & STOCK -->
+    <main id="tab-productos" class="tab-panel hidden">
+      <div class="glass panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Catálogo &amp; Stock en Tiempo Real</h2>
+            <p class="panel-sub">Agrega nuevos productos, modifica precios o controla exactamente cuántas unidades hay en Vercel.</p>
+          </div>
+          <button id="btn-new-product" type="button" class="btn btn-primary">+ Agregar Nuevo Producto</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <input id="product-search" type="search" placeholder="Buscar producto por nombre, semilla o categoría..." />
+          </div>
+          <div class="filter-chips" id="product-filters">
+            <button type="button" class="chip active" data-cat="Todos">Todos</button>
+            <button type="button" class="chip" data-cat="Papel que Florece">Papel que Florece</button>
+            <button type="button" class="chip" data-cat="Libretas &amp; Estudio">Libretas &amp; Estudio</button>
+            <button type="button" class="chip" data-cat="Organización">Organización</button>
+          </div>
+        </div>
+
+        <div class="products-grid" id="products-grid"></div>
+      </div>
+    </main>
+
+    <!-- TAB 4: USUARIOS & ECO-PUNTOS -->
+    <main id="tab-usuarios" class="tab-panel hidden">
+      <div class="glass panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Usuarios Registrados &amp; Gestión de Eco-Puntos</h2>
+            <p class="panel-sub">Busca cualquier usuario por nombre o correo para aumentarle o ajustarle sus puntos al instante.</p>
+          </div>
+          <button id="btn-new-user" type="button" class="btn btn-primary">+ Registrar Usuario</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <input id="user-search" type="search" placeholder="Buscar por nombre, correo (@continental / @gmail) o facultad..." />
+          </div>
+          <div class="filter-chips" id="user-filters">
+            <button type="button" class="chip active" data-role="Todos">Todos</button>
+            <button type="button" class="chip" data-role="Admin">Admin</button>
+            <button type="button" class="chip" data-role="Docente">Docente</button>
+            <button type="button" class="chip" data-role="Estudiante">Estudiante</button>
+            <button type="button" class="chip" data-role="Usuario">Usuario</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Rol &amp; Facultad</th>
+                <th>Impacto Reciclado</th>
+                <th>Saldo Eco-Puntos</th>
+                <th>Sumar / Ajustar Puntos</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 5: ENTREGAS QR -->
+    <main id="tab-entregas" class="tab-panel hidden">
+      <div class="glass panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Entregas de Papel &amp; Validador de Recepción QR</h2>
+            <p class="panel-sub">Valida el pesaje físico cuando los estudiantes entregan hojas en campus para acreditarles sus Eco-Puntos.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <input id="delivery-search" type="search" placeholder="Buscar por TICKET-..., código UC-..., correo o estación..." />
+          </div>
+          <div class="filter-chips" id="delivery-filters">
+            <button type="button" class="chip active" data-dfilter="todos">Todos</button>
+            <button type="button" class="chip" data-dfilter="pendientes">Pendientes de Validar</button>
+            <button type="button" class="chip" data-dfilter="validados">Validados</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket / QR</th>
+                <th>Estudiante</th>
+                <th>Estación</th>
+                <th>Cantidad &amp; Peso</th>
+                <th>Estado</th>
+                <th>Validación Física</th>
+              </tr>
+            </thead>
+            <tbody id="deliveries-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 6: CONFIGURACIÓN WEB PRINCIPAL VERCEL -->
+    <main id="tab-web" class="tab-panel hidden">
+      <div class="glass panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Control de la Página Principal (Vercel)</h2>
+            <p class="panel-sub">Cambia anuncios del Hero, tarifa de envío, número Yape y el llenado de las 4 Eco-Estaciones del mapa.</p>
+          </div>
+        </div>
+
+        <form id="config-form" style="display:flex; flex-direction:column; gap:18px;">
+          <div class="form-grid">
+            <div>
+              <label for="cfg-kicker">Etiqueta Superior del Hero</label>
+              <input id="cfg-kicker" type="text" required />
+            </div>
+            <div>
+              <label for="cfg-announcement">Banner de Anuncio / Feria (vacío = oculto)</label>
+              <input id="cfg-announcement" type="text" placeholder="Ej. 🔥 Feria Circular este Viernes: 2x Eco-Puntos" />
+            </div>
+            <div>
+              <label for="cfg-shipping">Costo de Envío a Domicilio (S/)</label>
+              <input id="cfg-shipping" type="number" step="0.5" min="0" max="50" required />
+            </div>
+            <div>
+              <label for="cfg-yape">Número de Yape / Plin Oficial</label>
+              <input id="cfg-yape" type="text" required />
+            </div>
+            <div>
+              <label for="cfg-vercel-url">URL Pública en Vercel (para vista previa)</label>
+              <input id="cfg-vercel-url" type="url" placeholder="https://papel-con-proposito.vercel.app" required />
+            </div>
+          </div>
+
+          <div>
+            <h3 style="font-size:15px; font-weight:800; margin-bottom:10px;">Estado de las 4 Eco-Estaciones UC Cusco</h3>
+            <div id="stations-config-grid" class="two-col"></div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button id="btn-save-config" type="submit" class="btn btn-primary" style="padding:11px 22px;">
+              💾 Guardar y Publicar Cambios en Vercel
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================= MODAL PRODUCTO ========================= -->
+  <div id="product-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="panel-head" style="margin-bottom:14px;">
+        <div>
+          <h2 id="product-modal-title" class="panel-title">Nuevo Producto</h2>
+          <p class="panel-sub">Se reflejará automáticamente en el catálogo y el carrusel 3D de Vercel.</p>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('product-modal')">✕</button>
+      </div>
+
+      <form id="product-form" style="display:flex; flex-direction:column; gap:12px;">
+        <input id="pf-id" type="hidden" />
+        <div class="form-grid">
+          <div>
+            <label for="pf-name">Nombre del producto *</label>
+            <input id="pf-name" type="text" required placeholder='Ej. Libreta "Kuskalla" A4' />
+          </div>
+          <div>
+            <label for="pf-category">Categoría *</label>
+            <select id="pf-category" required>
+              <option value="Libretas &amp; Estudio">Libretas &amp; Estudio</option>
+              <option value="Papel que Florece">Papel que Florece</option>
+              <option value="Organización">Organización</option>
+            </select>
+          </div>
+          <div>
+            <label for="pf-price">Precio en Soles (S/) *</label>
+            <input id="pf-price" type="number" step="0.5" min="0.5" required />
+          </div>
+          <div>
+            <label for="pf-stock">Stock disponible *</label>
+            <input id="pf-stock" type="number" step="1" min="0" required />
+          </div>
+          <div>
+            <label for="pf-points">Pts de referencia (auto si 0)</label>
+            <input id="pf-points" type="number" step="50" min="0" />
+          </div>
+          <div>
+            <label for="pf-badge">Etiqueta (Badge)</label>
+            <input id="pf-badge" type="text" placeholder="Ej. Nuevo · Más Vendido" />
+          </div>
+          <div>
+            <label for="pf-seed">Semilla integrada</label>
+            <input id="pf-seed" type="text" placeholder="Ej. Muña Andina" />
+          </div>
+          <div>
+            <label for="pf-water">Agua ahorrada</label>
+            <input id="pf-water" type="text" placeholder="Ej. 12L de agua" />
+          </div>
+          <div>
+            <label for="pf-color">Color acento</label>
+            <input id="pf-color" type="color" value="#10b981" style="height:40px; padding:4px;" />
+          </div>
+          <div>
+            <label for="pf-active">Visible en la tienda</label>
+            <select id="pf-active">
+              <option value="true">Sí (Visible en Vercel)</option>
+              <option value="false">No (Oculto temporalmente)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="pf-subtitle">Subtítulo corto</label>
+          <input id="pf-subtitle" type="text" placeholder="Ej. 100 hojas recuperadas · Guardas con semilla" />
+        </div>
+
+        <div class="form-grid" style="align-items:end;">
+          <div>
+            <label for="pf-image">URL de Imagen (link https://... o ruta /images/products/...)</label>
+            <input id="pf-image" type="text" required placeholder="https://... o /images/products/libreta-kuskalla.jpg" />
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <img id="pf-preview" src="" alt="Vista previa" style="width:68px; height:52px; object-fit:cover; border-radius:10px; border:1px solid var(--border);" />
+            <span style="font-size:11px; color:var(--muted);">Vista previa</span>
+          </div>
+        </div>
+
+        <div>
+          <label for="pf-description">Descripción</label>
+          <textarea id="pf-description" rows="2" placeholder="Describe los materiales, origen UC Cusco y germinación..."></textarea>
+        </div>
+
+        <div>
+          <label for="pf-specs">Especificaciones (una por línea)</label>
+          <textarea id="pf-specs" rows="3" placeholder="Formato A5&#10;100 hojas recicladas&#10;Incluye semilla"></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+          <button type="button" class="btn" onclick="closeModal('product-modal')">Cancelar</button>
+          <button id="pf-submit" type="submit" class="btn btn-primary">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================= MODAL NUEVO USUARIO ========================= -->
+  <div id="user-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="panel-head" style="margin-bottom:14px;">
+        <div>
+          <h2 class="panel-title">Registrar Usuario Manualmente</h2>
+          <p class="panel-sub">Solo correos @continental.edu.pe o @gmail.com</p>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('user-modal')">✕</button>
+      </div>
+      <form id="user-form" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label for="uf-name">Nombre completo *</label>
+          <input id="uf-name" type="text" required placeholder="Ej. Marco Quispe" />
+        </div>
+        <div>
+          <label for="uf-email">Correo *</label>
+          <input id="uf-email" type="email" required placeholder="codigo@continental.edu.pe" />
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="uf-pin">PIN inicial (mín. 4) *</label>
+            <input id="uf-pin" type="text" minlength="4" value="1234" required />
+          </div>
+          <div>
+            <label for="uf-points">Eco-Puntos iniciales</label>
+            <input id="uf-points" type="number" min="0" value="50" required />
+          </div>
+          <div>
+            <label for="uf-role">Rol</label>
+            <select id="uf-role">
+              <option value="Estudiante">Estudiante</option>
+              <option value="Docente">Docente</option>
+              <option value="Usuario">Usuario</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+          <div>
+            <label for="uf-facultad">Facultad / Área</label>
+            <input id="uf-facultad" type="text" placeholder="Opcional" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+          <button type="button" class="btn" onclick="closeModal('user-modal')">Cancelar</button>
+          <button id="uf-submit" type="submit" class="btn btn-primary">Crear Cuenta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================= MODAL DETALLE PEDIDO ======================== -->
+  <div id="order-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="panel-head" style="margin-bottom:14px;">
+        <div>
+          <h2 id="om-title" class="panel-title">Detalle Pedido</h2>
+          <p id="om-sub" class="panel-sub"></p>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeModal('order-modal')">✕</button>
+      </div>
+      <div id="om-body" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- ========================= TOASTS ========================= -->
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <script>
+    var SESSION_KEY = 'PAPEL_PROPOSITO_ADMIN_TOKEN';
+    var state = {
+      token: '',
+      admin: null,
+      dashboard: null,
+      activeTab: 'resumen',
+      orderSearch: '',
+      orderFilter: 'todos',
+      productSearch: '',
+      productCat: 'Todos',
+      userSearch: '',
+      userRole: 'Todos',
+      deliverySearch: '',
+      deliveryFilter: 'todos'
+    };
+
+    var ORDER_STATUSES = [
+      'Pendiente de Despacho',
+      'En preparación',
+      'Listo para recojo en Campus',
+      'En camino',
+      'Entregado',
+      'Cancelado'
+    ];
+
+    function esc(val) {
+      return String(val === undefined || val === null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function resolveImgUrl(url) {
+      var u = String(url || '').trim();
+      if (!u) return '';
+      if (u.indexOf('http://') === 0 || u.indexOf('https://') === 0 || u.indexOf('data:') === 0) {
+        return u;
+      }
+      var base = (state.dashboard && state.dashboard.configWeb && state.dashboard.configWeb.vercelUrl)
+        ? state.dashboard.configWeb.vercelUrl.replace(/\/+$/, '')
+        : 'https://papel-con-proposito.vercel.app';
+      return base + (u.charAt(0) === '/' ? u : '/' + u);
+    }
+
+    function showToast(msg, isError) {
+      var stack = document.getElementById('toast-stack');
+      var el = document.createElement('div');
+      el.className = 'toast';
+      if (isError) el.style.borderColor = 'rgba(244, 63, 94, 0.55)';
+      el.innerHTML = '<span>' + (isError ? '⚠️' : '✅') + '</span><span>' + esc(msg) + '</span>';
+      stack.appendChild(el);
+      setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 4200);
+    }
+
+    function runGas(methodName) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      return new Promise(function (resolve, reject) {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+          reject(new Error('Esta vista debe abrirse desde la URL /exec de Google Apps Script.'));
+          return;
+        }
+        var runner = google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.authError) {
+              handleSessionExpired();
+              reject(new Error(res.error || 'Sesión expirada'));
+              return;
+            }
+            resolve(res);
+          })
+          .withFailureHandler(function (err) {
+            reject(err);
+          });
+        runner[methodName].apply(runner, args);
+      });
+    }
+
+    function handleSessionExpired() {
+      state.token = '';
+      state.admin = null;
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      document.getElementById('admin-view').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
+      showToast('Sesión expirada. Ingresa nuevamente.', true);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.nav-tab').forEach(function (btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(function (sec) {
+        sec.classList.toggle('hidden', sec.id !== 'tab-' + tabName);
+      });
+    }
+
+    // ------------------- RENDER DASHBOARD -------------------
+
+    function renderAll() {
+      if (!state.dashboard) return;
+      var d = state.dashboard;
+      var r = d.resumen;
+
+      document.getElementById('admin-identity').textContent =
+        (state.admin ? state.admin.nombre + ' (' + state.admin.correo + ')' : '');
+      document.getElementById('badge-pedidos').textContent = r.pedidosPendientes;
+      document.getElementById('badge-entregas').textContent = r.entregasPendientes;
+
+      if (d.configWeb && d.configWeb.vercelUrl) {
+        document.getElementById('vercel-open-link').href = d.configWeb.vercelUrl;
+      }
+
+      renderResumen(d);
+      renderPedidos(d.pedidos || []);
+      renderProductos(d.productos || []);
+      renderUsuarios(d.usuarios || []);
+      renderEntregas(d.entregas || []);
+      renderConfig(d.configWeb || {});
+    }
+
+    function renderResumen(d) {
+      var r = d.resumen;
+      var kpis = [
+        { label: 'Ingresos Pedidos', value: 'S/ ' + Number(r.ingresosSoles || 0).toFixed(2), sub: r.totalPedidos + ' pedidos totales', color: '#10b981' },
+        { label: 'Pedidos Pendientes', value: r.pedidosPendientes, sub: 'Por preparar o despachar', color: '#f59e0b' },
+        { label: 'Tickets QR Pendientes', value: r.entregasPendientes, sub: 'Esperando pesaje en campus', color: '#06b6d4' },
+        { label: 'Usuarios Registrados', value: r.totalUsuarios, sub: r.totalEcoPuntosCirculacion + ' Eco-Pts en circulación', color: '#34d399' },
+        { label: 'Catálogo & Stock Bajo', value: r.productosActivos + ' activos', sub: r.productosStockBajo + ' con stock <= 5 u.', color: r.productosStockBajo > 0 ? '#fb7185' : '#10b981' },
+        { label: 'Papel & Agua Salvada', value: r.totalKilos + ' kg', sub: r.totalHojas + ' hojas · ' + r.totalAgua + ' L agua', color: '#22d3ee' }
+      ];
+      document.getElementById('kpi-container').innerHTML = kpis.map(function (k) {
+        return '<div class="glass kpi-card">' +
+          '<div class="kpi-label">' + esc(k.label) + '</div>' +
+          '<div class="kpi-value" style="color:' + esc(k.color) + ';">' + esc(k.value) + '</div>' +
+          '<div class="kpi-sub">' + esc(k.sub) + '</div>' +
+        '</div>';
+      }).join('');
+
+      var recentOrders = (d.pedidos || []).slice(0, 5);
+      document.getElementById('recent-orders-list').innerHTML = recentOrders.length === 0
+        ? '<p style="color:var(--muted); font-size:13px;">Todavía no hay pedidos registrados.</p>'
+        : recentOrders.map(function (o) {
+            return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; border:1px solid var(--border); background:var(--surface-soft);">' +
+              '<div style="min-width:0;">' +
+                '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">' +
+                  '<span class="mono pill pill-emerald">' + esc(o.orderId) + '</span>' +
+                  '<strong style="font-size:13px;">' + esc(o.buyer) + '</strong>' +
+                '</div>' +
+                '<p style="font-size:12px; color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' +
+                  esc(o.productosResumen || '') + ' · <strong>S/ ' + Number(o.finalPaid || 0).toFixed(2) + '</strong>' +
+                '</p>' +
+              '</div>' +
+              '<button type="button" class="btn btn-xs" onclick="openOrderDetail(\'' + esc(o.orderId) + '\')">Ver</button>' +
+            '</div>';
+          }).join('');
+
+      var alertsHtml = [];
+      (d.productos || []).forEach(function (p) {
+        if (p.active && p.stock <= 5) {
+          alertsHtml.push(
+            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:14px; border:1px solid rgba(244,63,94,0.3); background:rgba(244,63,94,0.08);">' +
+              '<div><strong style="font-size:13px;">Stock bajo: ' + esc(p.name) + '</strong><p style="font-size:12px; color:var(--muted);">Quedan ' + esc(p.stock) + ' unidades</p></div>' +
+              '<button type="button" class="btn btn-xs btn-primary" onclick="switchTab(\'productos\')">Reponer</button>' +
+            '</div>'
+          );
+        }
+      });
+      (d.entregas || []).filter(function (e) { return e.estado !== 'Validado'; }).slice(0, 4).forEach(function (e) {
+        alertsHtml.push(
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:14px; border:1px solid rgba(245,158,11,0.3); background:rgba(245,158,11,0.08);">' +
+            '<div><strong style="font-size:13px;">QR pendiente: ' + esc(e.codigoValidacion) + ' (' + esc(e.estudiante) + ')</strong><p style="font-size:12px; color:var(--muted);">' + esc(e.hojas) + ' hojas · +' + esc(e.puntosAcreditar) + ' Pts</p></div>' +
+            '<button type="button" class="btn btn-xs btn-amber" onclick="quickValidateTicket(\'' + esc(e.idTicket) + '\')">Validar</button>' +
+          '</div>'
+        );
+      });
+      document.getElementById('alerts-container').innerHTML = alertsHtml.length
+        ? alertsHtml.join('')
+        : '<p style="color:var(--muted); font-size:13px;">Todo al día: sin alertas de stock bajo ni entregas pendientes.</p>';
+    }
+
+    function getOrderStatusBadgeClass(st) {
+      var s = String(st || '').toLowerCase();
+      if (s.indexOf('entregado') !== -1) return 'pill-emerald';
+      if (s.indexOf('cancel') !== -1) return 'pill-rose';
+      if (s.indexOf('listo') !== -1 || s.indexOf('camino') !== -1) return 'pill-cyan';
+      return 'pill-amber';
+    }
+
+    function renderPedidos(pedidos) {
+      var q = state.orderSearch.trim().toLowerCase();
+      var f = state.orderFilter;
+      var list = pedidos.filter(function (o) {
+        var st = String(o.status || '').toLowerCase();
+        if (f === 'pendientes' && (st.indexOf('entregado') !== -1 || st.indexOf('cancel') !== -1 || st.indexOf('listo') !== -1)) return false;
+        if (f === 'recojo' && st.indexOf('listo') === -1) return false;
+        if (f === 'entregado' && st.indexOf('entregado') === -1) return false;
+        if (!q) return true;
+        return (
+          String(o.orderId).toLowerCase().indexOf(q) !== -1 ||
+          String(o.buyer).toLowerCase().indexOf(q) !== -1 ||
+          String(o.email).toLowerCase().indexOf(q) !== -1 ||
+          String(o.productosResumen || '').toLowerCase().indexOf(q) !== -1 ||
+          String(o.deliveryDetail || '').toLowerCase().indexOf(q) !== -1
+        );
+      });
+
+      var tbody = document.getElementById('orders-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:26px;">No se encontraron pedidos con esos filtros.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(function (o) {
+        var opts = ORDER_STATUSES.map(function (st) {
+          return '<option value="' + esc(st) + '"' + (st === o.status ? ' selected' : '') + '>' + esc(st) + '</option>';
+        }).join('');
+        return '<tr>' +
+          '<td><span class="mono pill pill-emerald">' + esc(o.orderId) + '</span><div style="font-size:11px; color:var(--muted); margin-top:4px;">' + esc(o.date) + '</div></td>' +
+          '<td><strong>' + esc(o.buyer) + '</strong><div style="font-size:12px; color:var(--muted);">' + esc(o.email) + '</div></td>' +
+          '<td style="max-width:250px;">' + esc(o.productosResumen || (o.items || []).map(function (i) { return i.qty + 'x ' + i.name; }).join(', ')) + '</td>' +
+          '<td><strong>S/ ' + Number(o.finalPaid || 0).toFixed(2) + '</strong><div style="font-size:11px; color:var(--muted);">' + esc(o.method) + ' · -' + esc(o.pointsUsed) + ' Pts</div></td>' +
+          '<td style="max-width:210px;"><span class="pill pill-muted">' + esc(o.deliveryMode) + '</span><div style="font-size:11px; color:var(--muted); margin-top:4px;">' + esc(o.deliveryDetail) + '</div></td>' +
+          '<td><span class="pill ' + getOrderStatusBadgeClass(o.status) + '">' + esc(o.status) + '</span></td>' +
+          '<td>' +
+            '<div style="display:flex; flex-direction:column; gap:6px; min-width:170px;">' +
+              '<select id="ord-sel-' + esc(o.orderId) + '" style="padding:5px 8px; font-size:12px;">' + opts + '</select>' +
+              '<div style="display:flex; gap:6px;">' +
+                '<button type="button" class="btn btn-xs btn-primary" style="flex:1;" onclick="saveOrderStatus(\'' + esc(o.orderId) + '\')">Guardar</button>' +
+                '<button type="button" class="btn btn-xs" onclick="openOrderDetail(\'' + esc(o.orderId) + '\')">Detalle</button>' +
+              '</div>' +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function renderProductos(productos) {
+      var q = state.productSearch.trim().toLowerCase();
+      var cat = state.productCat;
+      var list = productos.filter(function (p) {
+        if (cat !== 'Todos' && p.category !== cat) return false;
+        if (!q) return true;
+        return (
+          String(p.name).toLowerCase().indexOf(q) !== -1 ||
+          String(p.seedType).toLowerCase().indexOf(q) !== -1 ||
+          String(p.category).toLowerCase().indexOf(q) !== -1
+        );
+      });
+
+      var grid = document.getElementById('products-grid');
+      if (!list.length) {
+        grid.innerHTML = '<p style="color:var(--muted);">No hay productos en esta vista.</p>';
+        return;
+      }
+
+      grid.innerHTML = list.map(function (p) {
+        var stockClass = p.stock <= 0 ? 'pill-rose' : (p.stock <= 5 ? 'pill-amber' : 'pill-emerald');
+        return '<div class="glass product-card" style="' + (p.active ? '' : 'opacity:0.62;') + '">' +
+          '<div>' +
+            '<div class="product-img-wrap">' +
+              '<img src="' + esc(resolveImgUrl(p.imageUrl)) + '" alt="' + esc(p.name) + '" />' +
+              '<span class="pill" style="position:absolute; top:10px; left:10px; background:' + esc(p.accentColor) + '; color:#fff;">' + esc(p.badge) + '</span>' +
+              '<span class="pill ' + (p.active ? 'pill-emerald' : 'pill-rose') + '" style="position:absolute; top:10px; right:10px;">' + (p.active ? 'Visible' : 'Oculto') + '</span>' +
+            '</div>' +
+            '<div style="margin-top:12px;">' +
+              '<div style="font-size:11px; color:var(--muted); font-weight:700;">' + esc(p.category) + ' · ' + esc(p.seedType) + '</div>' +
+              '<h3 style="font-size:16px; font-weight:800; margin-top:3px;">' + esc(p.name) + '</h3>' +
+              '<p style="font-size:12px; color:var(--muted); margin-top:4px;">' + esc(p.subtitle) + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div style="border-top:1px solid var(--border); padding-top:12px; display:flex; flex-direction:column; gap:10px;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+              '<strong style="font-size:18px;">S/ ' + Number(p.priceSoles).toFixed(2) + '</strong>' +
+              '<span class="pill ' + stockClass + '">Stock: ' + esc(p.stock) + '</span>' +
+            '</div>' +
+            '<div class="inline-group" style="justify-content:space-between;">' +
+              '<div class="inline-group">' +
+                '<button type="button" class="btn btn-xs" onclick="changeStock(\'' + esc(p.id) + '\', ' + Math.max(0, p.stock - 1) + ')">-1</button>' +
+                '<input id="stk-' + esc(p.id) + '" class="inline-num" type="number" min="0" value="' + esc(p.stock) + '" />' +
+                '<button type="button" class="btn btn-xs" onclick="changeStock(\'' + esc(p.id) + '\', ' + (p.stock + 1) + ')">+1</button>' +
+              '</div>' +
+              '<button type="button" class="btn btn-xs btn-primary" onclick="saveStockInput(\'' + esc(p.id) + '\')">Guardar Stock</button>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px;">' +
+              '<button type="button" class="btn btn-sm" style="flex:1;" onclick="openEditProduct(\'' + esc(p.id) + '\')">✏️ Editar</button>' +
+              '<button type="button" class="btn btn-sm" onclick="toggleProduct(\'' + esc(p.id) + '\', ' + (!p.active) + ')">' + (p.active ? '🙈 Ocultar' : '👁️ Mostrar') + '</button>' +
+              '<button type="button" class="btn btn-sm btn-danger" onclick="deleteProduct(\'' + esc(p.id) + '\')">🗑️</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderUsuarios(usuarios) {
+      var q = state.userSearch.trim().toLowerCase();
+      var rFilter = state.userRole;
+      var list = usuarios.filter(function (u) {
+        if (rFilter !== 'Todos' && String(u.rol).toLowerCase().indexOf(rFilter.toLowerCase()) === -1) return false;
+        if (!q) return true;
+        return (
+          String(u.nombre).toLowerCase().indexOf(q) !== -1 ||
+          String(u.correo).toLowerCase().indexOf(q) !== -1 ||
+          String(u.facultad || '').toLowerCase().indexOf(q) !== -1
+        );
+      });
+
+      var tbody = document.getElementById('users-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:26px;">No se encontraron usuarios.</td></tr>';
+        return;
+      }
+
+      var roles = ['Usuario', 'Estudiante', 'Docente', 'Admin'];
+      tbody.innerHTML = list.map(function (u) {
+        var safeId = btoa(unescape(encodeURIComponent(u.correo))).replace(/=/g, '');
+        var roleOpts = roles.map(function (r) {
+          return '<option value="' + r + '"' + (r.toLowerCase() === String(u.rol).toLowerCase() ? ' selected' : '') + '>' + r + '</option>';
+        }).join('');
+        return '<tr>' +
+          '<td><strong>' + esc(u.nombre) + '</strong><div class="mono" style="font-size:12px; color:var(--muted);">' + esc(u.correo) + '</div></td>' +
+          '<td>' +
+            '<div class="inline-group">' +
+              '<select onchange="changeUserRole(\'' + esc(u.correo) + '\', this.value)" style="width:125px; padding:5px 8px; font-size:12px;">' + roleOpts + '</select>' +
+            '</div>' +
+            '<div style="font-size:11px; color:var(--muted); margin-top:4px;">' + esc(u.facultad || 'UC Cusco') + '</div>' +
+          '</td>' +
+          '<td><strong>' + esc(u.kilos) + ' kg</strong><div style="font-size:11px; color:var(--cyan);">' + esc(u.agua) + ' L agua</div></td>' +
+          '<td><span class="mono pill pill-emerald" style="font-size:13px;">' + esc(u.ecoPuntos) + ' Pts</span><div style="font-size:11px; color:var(--muted); margin-top:3px;">S/ ' + (u.ecoPuntos * 0.005).toFixed(2) + '</div></td>' +
+          '<td>' +
+            '<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">' +
+              '<button type="button" class="btn btn-xs" onclick="addPoints(\'' + esc(u.correo) + '\', 50)">+50</button>' +
+              '<button type="button" class="btn btn-xs" onclick="addPoints(\'' + esc(u.correo) + '\', 100)">+100</button>' +
+              '<button type="button" class="btn btn-xs" onclick="addPoints(\'' + esc(u.correo) + '\', 200)">+200</button>' +
+              '<input id="pts-' + safeId + '" class="inline-num" type="number" placeholder="+/- Pts" />' +
+              '<button type="button" class="btn btn-xs btn-primary" onclick="applyCustomPoints(\'' + esc(u.correo) + '\', \'' + safeId + '\')">Aplicar</button>' +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function renderEntregas(entregas) {
+      var q = state.deliverySearch.trim().toLowerCase();
+      var f = state.deliveryFilter;
+      var list = entregas.filter(function (t) {
+        var isVal = t.estado === 'Validado';
+        if (f === 'pendientes' && isVal) return false;
+        if (f === 'validados' && !isVal) return false;
+        if (!q) return true;
+        return (
+          String(t.idTicket).toLowerCase().indexOf(q) !== -1 ||
+          String(t.codigoValidacion).toLowerCase().indexOf(q) !== -1 ||
+          String(t.correo).toLowerCase().indexOf(q) !== -1 ||
+          String(t.estudiante).toLowerCase().indexOf(q) !== -1 ||
+          String(t.estacion).toLowerCase().indexOf(q) !== -1
+        );
+      });
+
+      var tbody = document.getElementById('deliveries-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:26px;">No hay entregas en esta vista.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(function (t) {
+        var isVal = t.estado === 'Validado';
+        return '<tr>' +
+          '<td><span class="mono pill pill-emerald">' + esc(t.idTicket) + '</span> <span class="mono pill pill-muted">' + esc(t.codigoValidacion) + '</span><div style="font-size:11px; color:var(--muted); margin-top:4px;">' + esc(t.fecha) + '</div></td>' +
+          '<td><strong>' + esc(t.estudiante) + '</strong><div style="font-size:12px; color:var(--muted);">' + esc(t.correo) + '</div></td>' +
+          '<td style="font-size:12px;">' + esc(t.estacion) + (t.confidencial ? ' <span class="pill pill-rose">Confidencial</span>' : '') + '</td>' +
+          '<td><strong>' + esc(t.hojas) + ' hojas</strong> (' + esc(t.kilos) + ' kg)<div style="font-size:11px; color:var(--amber);">+' + esc(t.puntosAcreditar) + ' Eco-Puntos</div></td>' +
+          '<td><span class="pill ' + (isVal ? 'pill-emerald' : 'pill-amber') + '">' + esc(t.estado) + '</span></td>' +
+          '<td>' +
+            (isVal
+              ? '<span style="font-size:12px; color:var(--muted);">Acreditado ✔</span>'
+              : '<div class="inline-group"><input id="kg-' + esc(t.idTicket) + '" class="inline-num" type="number" step="0.1" min="0.1" value="' + esc(t.kilos) + '" /><button type="button" class="btn btn-xs btn-amber" onclick="validateTicket(\'' + esc(t.idTicket) + '\')">Validar &amp; Acreditar</button></div>') +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function renderConfig(cfg) {
+      document.getElementById('cfg-kicker').value = cfg.heroKicker || '';
+      document.getElementById('cfg-announcement').value = cfg.heroAnnouncement || '';
+      document.getElementById('cfg-shipping').value = cfg.shippingCostSoles !== undefined ? cfg.shippingCostSoles : 3;
+      document.getElementById('cfg-yape').value = cfg.yapeNumber || '984 505 202';
+      document.getElementById('cfg-vercel-url').value = cfg.vercelUrl || 'https://papel-con-proposito.vercel.app';
+
+      var stations = cfg.stations || [];
+      document.getElementById('stations-config-grid').innerHTML = stations.map(function (st, idx) {
+        return '<div class="glass" style="padding:14px; border-radius:16px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+            '<strong style="font-size:14px;">' + esc(st.code) + ' · ' + esc(st.shortName) + '</strong>' +
+            '<span class="pill pill-emerald">' + esc(st.capacityPercent) + '% llenado</span>' +
+          '</div>' +
+          '<div class="form-grid">' +
+            '<div><label>Estado visible</label><input data-st-idx="' + idx + '" data-st-field="status" type="text" value="' + esc(st.status) + '" /></div>' +
+            '<div><label>% Capacidad (0-100)</label><input data-st-idx="' + idx + '" data-st-field="capacityPercent" type="number" min="0" max="100" value="' + esc(st.capacityPercent) + '" /></div>' +
+            '<div><label>Horario</label><input data-st-idx="' + idx + '" data-st-field="schedule" type="text" value="' + esc(st.schedule) + '" /></div>' +
+            '<div><label>Nota / Beneficio</label><input data-st-idx="' + idx + '" data-st-field="bonus" type="text" value="' + esc(st.bonus) + '" /></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    // ------------------- ACTIONS -------------------
+
+    function refreshPanel() {
+      var btn = document.getElementById('btn-refresh');
+      btn.disabled = true;
+      runGas('adminObtenerPanel', state.token)
+        .then(function (res) {
+          if (res && res.ok) {
+            state.dashboard = res.dashboard;
+            renderAll();
+            showToast('Datos sincronizados con Google Sheets.');
+          }
+        })
+        .catch(function (err) { showToast(err.message || 'Error al sincronizar.', true); })
+        .finally(function () { btn.disabled = false; });
+    }
+
+    function saveOrderStatus(orderId) {
+      var sel = document.getElementById('ord-sel-' + orderId);
+      if (!sel) return;
+      runGas('adminActualizarPedido', state.token, orderId, sel.value)
+        .then(function (res) {
+          if (res.ok) {
+            state.dashboard = res.dashboard;
+            renderAll();
+            showToast(res.mensaje);
+          } else {
+            showToast(res.error || 'No se pudo actualizar.', true);
+          }
+        })
+        .catch(function (err) { showToast(err.message, true); });
+    }
+
+    function openOrderDetail(orderId) {
+      var order = (state.dashboard.pedidos || []).find(function (o) { return o.orderId === orderId; });
+      if (!order) return;
+      document.getElementById('om-title').textContent = 'Pedido ' + order.orderId;
+      document.getElementById('om-sub').textContent = order.date + ' · ' + order.status;
+
+      var itemsHtml = (order.items && order.items.length)
+        ? order.items.map(function (it) {
+            return '<div style="display:flex; justify-content:space-between; padding:8px 10px; border-radius:10px; border:1px solid var(--border); font-size:13px;">' +
+              '<span>' + esc(it.qty) + '× ' + esc(it.name) + '</span>' +
+              '<strong>S/ ' + (Number(it.priceSoles) * Number(it.qty)).toFixed(2) + '</strong>' +
+            '</div>';
+          }).join('')
+        : '<div style="font-size:13px;">' + esc(order.productosResumen || 'Sin desglose JSON') + '</div>';
+
+      document.getElementById('om-body').innerHTML =
+        '<div style="font-size:13px; line-height:1.6;">' +
+          '<strong>Comprador:</strong> ' + esc(order.buyer) + ' (' + esc(order.email) + ')<br>' +
+          '<strong>Entrega:</strong> ' + esc(order.deliveryMode) + ' — ' + esc(order.deliveryDetail) + '<br>' +
+          '<strong>Método de Pago:</strong> ' + esc(order.method) +
+        '</div>' +
+        '<div><label>Artículos</label><div style="display:flex; flex-direction:column; gap:6px;">' + itemsHtml + '</div></div>' +
+        '<div class="glass" style="padding:12px; border-radius:14px; font-size:13px; display:flex; flex-direction:column; gap:4px;">' +
+          '<div style="display:flex; justify-content:space-between;"><span>Subtotal</span><span>S/ ' + Number(order.subtotal).toFixed(2) + '</span></div>' +
+          '<div style="display:flex; justify-content:space-between; color:var(--emerald-bright);"><span>Descuento (' + esc(order.pointsUsed) + ' Pts)</span><span>-S/ ' + Number(order.discountSoles).toFixed(2) + '</span></div>' +
+          '<div style="display:flex; justify-content:space-between;"><span>Envío</span><span>S/ ' + Number(order.shippingCost).toFixed(2) + '</span></div>' +
+          '<div style="display:flex; justify-content:space-between; font-size:16px; font-weight:900; border-top:1px solid var(--border); padding-top:6px; margin-top:4px;"><span>Total Pagado</span><span>S/ ' + Number(order.finalPaid).toFixed(2) + '</span></div>' +
+        '</div>';
+      openModal('order-modal');
+    }
+
+    function changeStock(id, nextStock) {
+      runGas('adminAjustarStock', state.token, id, nextStock)
+        .then(function (res) {
+          if (res.ok) { state.dashboard = res.dashboard; renderAll(); showToast(res.mensaje); }
+          else showToast(res.error, true);
+        })
+        .catch(function (err) { showToast(err.message, true); });
+    }
+
+    function saveStockInput(id) {
+      var inp = document.getElementById('stk-' + id);
+      if (inp) changeStock(id, Number(inp.value));
+    }
+
+    function toggleProduct(id, active) {
+      runGas('adminToggleProducto', state.token, id, active)
+        .then(function (res) {
+          if (res.ok) { state.dashboard = res.dashboard; renderAll(); showToast(res.mensaje); }
+          else showToast(res.error, true);
+        })
+        .catch(function (err) { showToast(err.message, true); });
+    }
+
+    function deleteProduct(id) {
+      var p = (state.dashboard.productos || []).find(function (item) { return item.id === id; });
+      var label = p ? p.name : id;
+      if (!confirm('¿Eliminar permanentemente "' + label + '" del catálogo en Google Sheets y Vercel?')) return;
+      runGas('adminEliminarProducto', state.token, id)
+        .then(function (res) {
+          if (res.ok) { state.dashboard = res.dashboard; renderAll(); showToast(res.mensaje); }
+          else showToast(res.error, true);
+        })
+        .catch(function (err) { showToast(err.message, true); });
+    }
+
+    function openEditProduct(id) {
+      var p = (state.dashboard.productos || []).find(function (item) { return item.id === id; });
+      if (!p) return;
+      document.getElementById('product-modal-title').textContent = 'Editar Producto';
+      document.getElementById('pf-id').value = p.id;
+      document.getElementById('pf-name').value = p.name;
+      document.getElementById('pf-category').value = p.category;
+      document.getElementById('pf-price').value = p.priceSoles;
+      document.getElementById('pf-stock').value = p.stock;
+      document.getElementById('pf-points').value = p.pointsCost;
+      document.getElementById('pf-badge').value = p.badge;
+      document.getElementById('pf-seed').value = p.seedType;
+      document.getElementById('pf-water').value = p.waterSaved;
+      document.getElementById('pf-color').value = p.accentColor || '#10b981';
+      document.getElementById('pf-active').value = p.active ? 'true' : 'false';
+      document.getElementById('pf-subtitle').value = p.subtitle;
+      document.getElementById('pf-image').value = p.imageUrl;
+      document.getElementById('pf-preview').src = resolveImgUrl(p.imageUrl);
+      document.getElementById('pf-description').value = p.description;
+      document.getElementById('pf-specs').value = (p.specs || []).join('\n');
+      openModal('product-modal');
+    }
+
+    function addPoints(correo, delta) {
+      runGas('adminSumarPuntos', state.token, correo, delta)
+        .then(function (res) {
+          if (res.ok) { state.dashboard = res.dashboard; renderAll(); showToast(res.mensaje); }
+          else showToast(res.error, true);
+        })
+        .catch(function (err) { showToast(err.message, true); });
+    }
+
+    function applyCustomPoints(correo, safeId) {
+      var inp = document.getElementById('pts-' + safeId);
+      if (!inp || !inp.value) return;
+      addPoints(correo, Number(inp.value));
+    }
+
+    function changeUserRole(correo, nuevoRol) {
+      runGas('adminActualizarRolUsuario', state.token, correo, nuevoRol)
+        .then(function (res) {
+          if (res.ok) { state.dashboard = res.dashboard; renderAll(); showToast(res.mensaje); }
+          else showToast(res.error, true);
+        })
+        .catch(function (err) { showToast(err.message, true); });
+    }
+
+    function validateTicket(idTicket) {
+      var kgInp = document.getElementById('kg-' + idTicket);
+      var kilosReales = kgInp && kgInp.value ? Number(kgInp.value) : undefined;
+      runGas('adminValidarEntrega', state.token, idTicket, kilosReales)
+        .then(function (res) {
+          if (res.ok) { state.dashboard = res.dashboard; renderAll(); showToast(res.mensaje); }
+          else showToast(res.error, true);
+        })
+        .catch(function (err) { showToast(err.message, true); });
+    }
+
+    function quickValidateTicket(idTicket) {
+      runGas('adminValidarEntrega', state.token, idTicket)
+        .then(function (res) {
+          if (res.ok) { state.dashboard = res.dashboard; renderAll(); showToast(res.mensaje); }
+          else showToast(res.error, true);
+        })
+        .catch(function (err) { showToast(err.message, true); });
+    }
+
+    // ------------------- EVENT WIRING -------------------
+
+    document.getElementById('login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var errEl = document.getElementById('login-error');
+      var btn = document.getElementById('login-submit');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Verificando credenciales Admin...';
+
+      runGas(
+        'adminLogin',
+        document.getElementById('login-email').value,
+        document.getElementById('login-pin').value
+      )
+        .then(function (res) {
+          if (!res || !res.ok) {
+            errEl.textContent = (res && res.error) || 'Acceso denegado.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          state.token = res.token;
+          state.admin = res.admin;
+          state.dashboard = res.dashboard;
+          try { sessionStorage.setItem(SESSION_KEY, res.token); } catch (err) {}
+          document.getElementById('auth-view').classList.add('hidden');
+          document.getElementById('admin-view').classList.remove('hidden');
+          renderAll();
+          showToast('Bienvenido(a), ' + res.admin.nombre);
+        })
+        .catch(function (err) {
+          errEl.textContent = err.message || 'Error al iniciar sesión.';
+          errEl.classList.remove('hidden');
+        })
+        .finally(function () {
+          btn.disabled = false;
+          btn.textContent = 'Entrar al Centro de Control';
+        });
+    });
+
+    document.querySelectorAll('.nav-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        switchTab(btn.getAttribute('data-tab'));
+      });
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', function () {
+      document.body.classList.toggle('light');
+    });
+    document.getElementById('btn-refresh').addEventListener('click', refreshPanel);
+    document.getElementById('btn-logout').addEventListener('click', function () {
+      runGas('adminLogout', state.token).catch(function () {});
+      state.token = '';
+      state.admin = null;
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      document.getElementById('admin-view').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
+    });
+
+    // Searches & Filters
+    document.getElementById('order-search').addEventListener('input', function (e) {
+      state.orderSearch = e.target.value;
+      renderPedidos(state.dashboard.pedidos || []);
+    });
+    document.querySelectorAll('#order-filters .chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#order-filters .chip').forEach(function (c) { c.classList.remove('active'); });
+        btn.classList.add('active');
+        state.orderFilter = btn.getAttribute('data-filter');
+        renderPedidos(state.dashboard.pedidos || []);
+      });
+    });
+
+    document.getElementById('product-search').addEventListener('input', function (e) {
+      state.productSearch = e.target.value;
+      renderProductos(state.dashboard.productos || []);
+    });
+    document.querySelectorAll('#product-filters .chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#product-filters .chip').forEach(function (c) { c.classList.remove('active'); });
+        btn.classList.add('active');
+        state.productCat = btn.getAttribute('data-cat');
+        renderProductos(state.dashboard.productos || []);
+      });
+    });
+
+    document.getElementById('user-search').addEventListener('input', function (e) {
+      state.userSearch = e.target.value;
+      renderUsuarios(state.dashboard.usuarios || []);
+    });
+    document.querySelectorAll('#user-filters .chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#user-filters .chip').forEach(function (c) { c.classList.remove('active'); });
+        btn.classList.add('active');
+        state.userRole = btn.getAttribute('data-role');
+        renderUsuarios(state.dashboard.usuarios || []);
+      });
+    });
+
+    document.getElementById('delivery-search').addEventListener('input', function (e) {
+      state.deliverySearch = e.target.value;
+      renderEntregas(state.dashboard.entregas || []);
+    });
+    document.querySelectorAll('#delivery-filters .chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('#delivery-filters .chip').forEach(function (c) { c.classList.remove('active'); });
+        btn.classList.add('active');
+        state.deliveryFilter = btn.getAttribute('data-dfilter');
+        renderEntregas(state.dashboard.entregas || []);
+      });
+    });
+
+    // Product Form Modal
+    document.getElementById('btn-new-product').addEventListener('click', function () {
+      document.getElementById('product-modal-title').textContent = 'Agregar Nuevo Producto';
+      document.getElementById('product-form').reset();
+      document.getElementById('pf-id').value = '';
+      document.getElementById('pf-color').value = '#10b981';
+      document.getElementById('pf-active').value = 'true';
+      document.getElementById('pf-image').value = '/images/products/libreta-kuskalla.jpg';
+      document.getElementById('pf-preview').src = resolveImgUrl('/images/products/libreta-kuskalla.jpg');
+      openModal('product-modal');
+    });
+
+    document.getElementById('pf-image').addEventListener('input', function (e) {
+      document.getElementById('pf-preview').src = resolveImgUrl(e.target.value);
+    });
+
+    document.getElementById('product-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('pf-submit');
+      btn.disabled = true;
+      var payload = {
+        id: document.getElementById('pf-id').value,
+        name: document.getElementById('pf-name').value,
+        category: document.getElementById('pf-category').value,
+        priceSoles: Number(document.getElementById('pf-price').value),
+        stock: Number(document.getElementById('pf-stock').value),
+        pointsCost: Number(document.getElementById('pf-points').value || 0),
+        badge: document.getElementById('pf-badge').value,
+        seedType: document.getElementById('pf-seed').value,
+        waterSaved: document.getElementById('pf-water').value,
+        accentColor: document.getElementById('pf-color').value,
+        active: document.getElementById('pf-active').value === 'true',
+        subtitle: document.getElementById('pf-subtitle').value,
+        imageUrl: document.getElementById('pf-image').value,
+        description: document.getElementById('pf-description').value,
+        specsText: document.getElementById('pf-specs').value
+      };
+      runGas('adminGuardarProducto', state.token, payload)
+        .then(function (res) {
+          if (res.ok) {
+            state.dashboard = res.dashboard;
+            renderAll();
+            closeModal('product-modal');
+            showToast(res.mensaje);
+          } else {
+            showToast(res.error || 'No se pudo guardar.', true);
+          }
+        })
+        .catch(function (err) { showToast(err.message, true); })
+        .finally(function () { btn.disabled = false; });
+    });
+
+    // User Form Modal
+    document.getElementById('btn-new-user').addEventListener('click', function () {
+      document.getElementById('user-form').reset();
+      document.getElementById('uf-pin').value = '1234';
+      document.getElementById('uf-points').value = '50';
+      openModal('user-modal');
+    });
+
+    document.getElementById('user-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('uf-submit');
+      btn.disabled = true;
+      var payload = {
+        nombre: document.getElementById('uf-name').value,
+        correo: document.getElementById('uf-email').value,
+        pin: document.getElementById('uf-pin').value,
+        ecoPuntos: Number(document.getElementById('uf-points').value),
+        rol: document.getElementById('uf-role').value,
+        facultad: document.getElementById('uf-facultad').value
+      };
+      runGas('adminCrearUsuario', state.token, payload)
+        .then(function (res) {
+          if (res.ok) {
+            state.dashboard = res.dashboard;
+            renderAll();
+            closeModal('user-modal');
+            showToast(res.mensaje);
+          } else {
+            showToast(res.error || 'No se pudo crear usuario.', true);
+          }
+        })
+        .catch(function (err) { showToast(err.message, true); })
+        .finally(function () { btn.disabled = false; });
+    });
+
+    // Web Config Form
+    document.getElementById('config-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btn-save-config');
+      btn.disabled = true;
+
+      var stationsCopy = JSON.parse(JSON.stringify((state.dashboard && state.dashboard.configWeb && state.dashboard.configWeb.stations) || []));
+      document.querySelectorAll('[data-st-idx]').forEach(function (inp) {
+        var idx = Number(inp.getAttribute('data-st-idx'));
+        var field = inp.getAttribute('data-st-field');
+        if (stationsCopy[idx]) {
+          stationsCopy[idx][field] = field === 'capacityPercent' ? Number(inp.value) : inp.value;
+        }
+      });
+
+      var cfgPayload = {
+        heroKicker: document.getElementById('cfg-kicker').value,
+        heroAnnouncement: document.getElementById('cfg-announcement').value,
+        shippingCostSoles: Number(document.getElementById('cfg-shipping').value),
+        yapeNumber: document.getElementById('cfg-yape').value,
+        vercelUrl: document.getElementById('cfg-vercel-url').value,
+        stations: stationsCopy
+      };
+
+      runGas('adminGuardarConfig', state.token, cfgPayload)
+        .then(function (res) {
+          if (res.ok) {
+            state.dashboard = res.dashboard;
+            renderAll();
+            showToast(res.mensaje);
+          } else {
+            showToast(res.error || 'No se pudo guardar configuración.', true);
+          }
+        })
+        .catch(function (err) { showToast(err.message, true); })
+        .finally(function () { btn.disabled = false; });
+    });
+
+    // Auto-restore cached admin token on load
+    (function init() {
+      var saved = '';
+      try { saved = sessionStorage.getItem(SESSION_KEY) || ''; } catch (e) {}
+      if (!saved) return;
+      runGas('adminCheckSession', saved)
+        .then(function (res) {
+          if (res && res.ok) {
+            state.token = saved;
+            state.admin = res.admin;
+            state.dashboard = res.dashboard;
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+            renderAll();
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

@@ -32,6 +32,15 @@ export interface Product {
   imageUrl: string;
   description: string;
   specs: string[];
+  active?: boolean;
+}
+
+export interface WebConfig {
+  heroKicker: string;
+  heroAnnouncement: string;
+  shippingCostSoles: number;
+  yapeNumber?: string;
+  stations?: CampusStation[];
 }
 
 export interface CartItem extends Product {

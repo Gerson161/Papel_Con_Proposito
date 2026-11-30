@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type {
+  CampusStation,
   CartItem,
   DeliveryMode,
   DeliveryTicket,
@@ -12,7 +13,10 @@ import type {
   SectionId,
   ThemeAtmosphere,
   UserProfile,
+  WebConfig,
 } from "@/types";
+import { CATALOG_PRODUCTS } from "@/data/catalog";
+import { CAMPUS_STATIONS } from "@/data/stations";
 import {
   computeDiscountSoles,
   getEcoPuntos,
@@ -62,6 +66,9 @@ interface AppContextValue {
   setLastOrderReceipt: (receipt: OrderReceipt | null) => void;
   deliveries: DeliveryTicket[];
   orders: OrderReceipt[];
+  products: Product[];
+  stations: CampusStation[];
+  webConfig: WebConfig;
   globalMetrics: GlobalMetrics;
   backendMode: "google-sheets" | "supabase" | "local-demo";
   toasts: ToastItem[];
@@ -110,6 +117,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [deliveries, setDeliveries] = useState<DeliveryTicket[]>([]);
   const [orders, setOrders] = useState<OrderReceipt[]>([]);
+  const [products, setProducts] = useState<Product[]>(CATALOG_PRODUCTS);
+  const [stations, setStations] = useState<CampusStation[]>(CAMPUS_STATIONS);
+  const [webConfig, setWebConfig] = useState<WebConfig>({
+    heroKicker: "UC Cusco · Economía Circular · Studio C505",
+    heroAnnouncement: "",
+    shippingCostSoles: SHIPPING_COST_SOLES,
+    yapeNumber: "984 505 202",
+  });
   const [backendMode, setBackendMode] = useState<"google-sheets" | "supabase" | "local-demo">("local-demo");
   const [globalMetrics, setGlobalMetrics] = useState<GlobalMetrics>({
     totalKg: 181.2,
@@ -172,6 +187,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDeliveries(snap.deliveries);
     setOrders(snap.orders);
     setGlobalMetrics(snap.metricasGlobales);
+    if (Array.isArray(snap.catalogo)) {
+      setProducts(snap.catalogo);
+    }
+    if (snap.configWeb) {
+      setWebConfig(snap.configWeb);
+      if (Array.isArray(snap.configWeb.stations) && snap.configWeb.stations.length > 0) {
+        setStations(snap.configWeb.stations);
+      }
+    }
     if (snap.usuario) {
       setCurrentUser(snap.usuario);
       try {
@@ -251,14 +275,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback(
     (product: Product, qty = 1) => {
+      if (product.stock <= 0) {
+        showToast("Producto agotado", `${product.name} no tiene stock disponible por ahora.`, "warning");
+        return;
+      }
       setCart((prev) => {
         const existing = prev.find((it) => it.id === product.id);
         if (existing) {
+          const nextQty = Math.min(product.stock, existing.qty + qty);
           return prev.map((it) =>
-            it.id === product.id ? { ...it, qty: it.qty + qty } : it
+            it.id === product.id ? { ...it, ...product, qty: nextQty } : it
           );
         }
-        return [...prev, { ...product, qty }];
+        return [...prev, { ...product, qty: Math.min(product.stock, qty) }];
       });
       setLastOrderReceipt(null);
       showToast(`${product.name} añadido`, "Abre tu carrito o ve a Confirmación de Pago en Productos.");
@@ -269,7 +298,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateCartQty = useCallback((productId: string, delta: number) => {
     setCart((prev) =>
       prev
-        .map((it) => (it.id === productId ? { ...it, qty: Math.max(0, it.qty + delta) } : it))
+        .map((it) =>
+          it.id === productId
+            ? { ...it, qty: Math.min(Math.max(1, it.stock || 99), Math.max(0, it.qty + delta)) }
+            : it
+        )
         .filter((it) => it.qty > 0)
     );
   }, []);
@@ -360,7 +393,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       const discountSoles = computeDiscountSoles(payload.pointsUsed, subtotal);
-      const shippingCost = payload.deliveryMode === "envio" ? SHIPPING_COST_SOLES : 0;
+      const shippingCost = payload.deliveryMode === "envio" ? webConfig.shippingCostSoles : 0;
       const finalPaid = Math.max(0, Number((subtotal - discountSoles + shippingCost).toFixed(2)));
 
       const deliveryDetail =
@@ -421,7 +454,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       showToast("No se pudo confirmar", res.error || "Intenta nuevamente.", "warning");
       return { ok: false, error: res.error };
     },
-    [cart, currentUser, refreshData, showToast]
+    [cart, currentUser, refreshData, showToast, webConfig.shippingCostSoles]
   );
 
   return (
@@ -452,6 +485,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLastOrderReceipt,
         deliveries,
         orders,
+        products,
+        stations,
+        webConfig,
         globalMetrics,
         backendMode,
         toasts,
